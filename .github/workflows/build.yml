@@ -62,8 +62,8 @@ jobs:
                   applicationId = "com.example.windesktop"
                   minSdk = 26
                   targetSdk = 34
-                  versionCode = 2
-                  versionName = "1.1"
+                  versionCode = 3
+                  versionName = "1.2"
               }
 
               buildTypes {
@@ -85,11 +85,6 @@ jobs:
               implementation("androidx.core:core-ktx:1.13.1")
               implementation("androidx.appcompat:appcompat:1.7.0")
               implementation("com.google.android.material:material:1.12.0")
-              implementation("org.lsposed.hiddenapibypass:hiddenapibypass:4.3")
-
-              val shizukuVersion = "13.1.5"
-              implementation("dev.rikka.shizuku:api:$shizukuVersion")
-              implementation("dev.rikka.shizuku:provider:$shizukuVersion")
           }
           EOF
 
@@ -108,35 +103,17 @@ jobs:
 
               <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"
                   tools:ignore="QueryAllPackagesPermission" />
-              <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS"
-                  tools:ignore="ProtectedPermissions" />
-              <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
-              <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />
-              <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
-              <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
-                  tools:ignore="ScopedStorage" />
-              <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
-              <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
-              <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-              <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
-              <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
-              <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
-              <uses-permission android:name="android.permission.WRITE_SETTINGS"
-                  tools:ignore="ProtectedPermissions" />
 
               <application
                   android:allowBackup="true"
                   android:label="WinDesktop"
-                  android:requestLegacyExternalStorage="true"
                   android:supportsRtl="false"
                   android:theme="@style/Theme.AppCompat.NoActionBar">
 
                   <activity
                       android:name=".MainActivity"
                       android:exported="true"
-                      android:launchMode="singleTask"
-                      android:stateNotNeeded="true"
-                      android:windowSoftInputMode="adjustNothing">
+                      android:launchMode="singleTask">
 
                       <intent-filter>
                           <action android:name="android.intent.action.MAIN" />
@@ -145,2123 +122,24 @@ jobs:
                           <category android:name="android.intent.category.LAUNCHER" />
                       </intent-filter>
                   </activity>
-
-                  <provider
-                      android:name="rikka.shizuku.ShizukuProvider"
-                      android:authorities="${applicationId}.shizuku"
-                      android:multiprocess="false"
-                      android:enabled="true"
-                      android:exported="true"
-                      android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
-
-                  <provider
-                      android:name="androidx.core.content.FileProvider"
-                      android:authorities="${applicationId}.fileprovider"
-                      android:exported="false"
-                      android:grantUriPermissions="true">
-                      <meta-data
-                          android:name="android.support.FILE_PROVIDER_PATHS"
-                          android:resource="@xml/file_paths" />
-                  </provider>
               </application>
           </manifest>
-          EOF
-
-          cat << 'EOF' > app/src/main/java/com/example/windesktop/ShizukuWindowController.kt
-          package com.example.windesktop
-
-          import android.content.pm.PackageManager
-          import android.graphics.Rect
-          import rikka.shizuku.Shizuku
-          import java.io.BufferedReader
-          import java.io.InputStreamReader
-
-          class ShizukuWindowController(private val onStatusChanged: (Boolean) -> Unit) {
-
-              companion object {
-                  const val SHIZUKU_REQ_CODE = 4001
-              }
-
-              var isReady: Boolean = false
-                  private set
-
-              private val binderReceivedListener = Shizuku.OnBinderReceivedListener {
-                  checkPermissionAndNotify()
-              }
-
-              private val binderDeadListener = Shizuku.OnBinderDeadListener {
-                  isReady = false
-                  onStatusChanged(false)
-              }
-
-              private val permissionResultListener =
-                  Shizuku.OnRequestPermissionResultListener { requestCode, grantResult ->
-                      if (requestCode == SHIZUKU_REQ_CODE) {
-                          isReady = (grantResult == PackageManager.PERMISSION_GRANTED)
-                          onStatusChanged(isReady)
-                          if (isReady) {
-                              enableSystemFreeformSupport()
-                          }
-                      }
-                  }
-
-              fun register() {
-                  try {
-                      Shizuku.addBinderReceivedListenerSticky(binderReceivedListener)
-                      Shizuku.addBinderDeadListener(binderDeadListener)
-                      Shizuku.addRequestPermissionResultListener(permissionResultListener)
-                      checkPermissionAndNotify()
-                  } catch (_: Throwable) {
-                      isReady = false
-                      onStatusChanged(false)
-                  }
-              }
-
-              fun unregister() {
-                  try {
-                      Shizuku.removeBinderReceivedListener(binderReceivedListener)
-                      Shizuku.removeBinderDeadListener(binderDeadListener)
-                      Shizuku.removeRequestPermissionResultListener(permissionResultListener)
-                  } catch (_: Throwable) {
-                  }
-              }
-
-              fun checkPermissionAndNotify() {
-                  try {
-                      if (!Shizuku.pingBinder()) {
-                          isReady = false
-                          onStatusChanged(false)
-                          return
-                      }
-                      if (Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED) {
-                          isReady = true
-                          onStatusChanged(true)
-                          enableSystemFreeformSupport()
-                      } else {
-                          isReady = false
-                          onStatusChanged(false)
-                      }
-                  } catch (_: Throwable) {
-                      isReady = false
-                      onStatusChanged(false)
-                  }
-              }
-
-              fun requestPermission() {
-                  try {
-                      if (Shizuku.pingBinder() && Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED) {
-                          Shizuku.requestPermission(SHIZUKU_REQ_CODE)
-                      }
-                  } catch (_: Throwable) {
-                  }
-              }
-
-              fun runShellCommand(command: String): String {
-                  if (!isReady) return ""
-                  return try {
-                      val method = Shizuku::class.java.getDeclaredMethod(
-                          "newProcess",
-                          Array<String>::class.java,
-                          Array<String>::class.java,
-                          String::class.java
-                      ).apply { isAccessible = true }
-
-                      val process = method.invoke(null, arrayOf("sh", "-c", command), null, null) as Process
-                      val reader = BufferedReader(InputStreamReader(process.inputStream))
-                      val output = reader.readText()
-                      process.waitFor()
-                      output
-                  } catch (_: Throwable) {
-                      ""
-                  }
-              }
-
-              fun enableSystemFreeformSupport() {
-                  Thread {
-                      runShellCommand("settings put global enable_freeform_support 1")
-                      runShellCommand("settings put global force_resizable_activities 1")
-                      runShellCommand("settings put global enable_non_resizable_multi_window 1")
-                  }.start()
-              }
-
-              fun launchAppWithBounds(componentName: String, bounds: Rect) {
-                  Thread {
-                      val boundsArg = "${bounds.left},${bounds.top},${bounds.right},${bounds.bottom}"
-                      runShellCommand("am start --windowingMode 5 --activity-launch-bounds $boundsArg -n $componentName")
-                  }.start()
-              }
-
-              fun findTaskIdForPackage(packageName: String): Int? {
-                  val stackOutput = runShellCommand("am stack list")
-                  val regex = Regex("""taskId=(\d+):\s+$packageName/""")
-                  val match = regex.find(stackOutput)
-                  return match?.groupValues?.getOrNull(1)?.toIntOrNull()
-              }
-
-              fun resizeOrSnapPackage(packageName: String, bounds: Rect) {
-                  Thread {
-                      val taskId = findTaskIdForPackage(packageName) ?: return@Thread
-                      runShellCommand("am task resize $taskId ${bounds.left} ${bounds.top} ${bounds.right} ${bounds.bottom}")
-                  }.start()
-              }
-
-              fun closePackageWindow(packageName: String) {
-                  Thread {
-                      val taskId = findTaskIdForPackage(packageName)
-                      if (taskId != null) {
-                          runShellCommand("am task remove $taskId")
-                      }
-                      runShellCommand("am force-stop $packageName")
-                  }.start()
-              }
-          }
-          EOF
-
-          cat << 'EOF' > app/src/main/java/com/example/windesktop/FloatingFileExplorer.kt
-          package com.example.windesktop
-
-          import android.Manifest
-          import android.annotation.SuppressLint
-          import android.app.Activity
-          import android.content.Intent
-          import android.content.pm.PackageManager
-          import android.graphics.Color
-          import android.graphics.Typeface
-          import android.graphics.drawable.GradientDrawable
-          import android.net.Uri
-          import android.os.Build
-          import android.os.Environment
-          import android.provider.Settings
-          import android.text.TextUtils
-          import android.view.Gravity
-          import android.view.MotionEvent
-          import android.view.View
-          import android.view.ViewGroup
-          import android.webkit.MimeTypeMap
-          import android.widget.*
-          import androidx.appcompat.app.AlertDialog
-          import androidx.core.app.ActivityCompat
-          import androidx.core.content.ContextCompat
-          import java.io.File
-          import java.text.SimpleDateFormat
-          import java.util.*
-
-          class FloatingFileExplorer(
-              private val activity: Activity,
-              private val onOpenFileRequested: (File, String) -> Unit,
-              private val onVisibilityChanged: (Boolean) -> Unit
-          ) {
-
-              val windowView: LinearLayout
-              private lateinit var pathLabel: TextView
-              private lateinit var permissionBanner: LinearLayout
-              private lateinit var fileListView: ListView
-
-              private val rootStorage: File = Environment.getExternalStorageDirectory()
-              private var currentDir: File = rootStorage
-              private var currentItems: List<File> = emptyList()
-
-              private var isMaximized = false
-              private var savedLeft = 0
-              private var savedTop = 0
-              private var savedWidth = 0
-              private var savedHeight = 0
-
-              init {
-                  windowView = buildWindowUI()
-                  windowView.visibility = View.GONE
-              }
-
-              @SuppressLint("ClickableViewAccessibility")
-              private fun buildWindowUI(): LinearLayout {
-                  val screenW = activity.resources.displayMetrics.widthPixels
-                  val screenH = activity.resources.displayMetrics.heightPixels - dp(60)
-
-                  savedWidth = minOf(dp(640), (screenW * 0.86).toInt())
-                  savedHeight = minOf(dp(440), (screenH * 0.80).toInt())
-                  savedLeft = (screenW - savedWidth) / 2
-                  savedTop = (screenH - savedHeight) / 2
-
-                  val container = LinearLayout(activity).apply {
-                      orientation = LinearLayout.VERTICAL
-                      elevation = dp(18).toFloat()
-                      background = createRoundedBg(Color.parseColor("#F5181E28"), dp(12), Color.parseColor("#557CC4FA"))
-                      layoutParams = RelativeLayout.LayoutParams(savedWidth, savedHeight).apply {
-                          leftMargin = savedLeft
-                          topMargin = savedTop
-                      }
-                      isClickable = true
-                  }
-
-                  val titleBar = LinearLayout(activity).apply {
-                      orientation = LinearLayout.HORIZONTAL
-                      gravity = Gravity.CENTER_VERTICAL
-                      setBackgroundColor(Color.parseColor("#232B3A"))
-                      setPadding(dp(12), dp(8), dp(8), dp(8))
-                  }
-
-                  val titleText = TextView(activity).apply {
-                      text = "📁 סייר קבצים - המחשב שלי"
-                      setTextColor(Color.WHITE)
-                      textSize = 13f
-                      typeface = Typeface.DEFAULT_BOLD
-                      layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-                  }
-                  titleBar.addView(titleText)
-
-                  titleBar.addView(createWindowControlBtn("—", Color.parseColor("#374151")) { minimize() })
-                  titleBar.addView(createWindowControlBtn("□", Color.parseColor("#374151")) { toggleMaximize() })
-                  titleBar.addView(createWindowControlBtn("✕", Color.parseColor("#B91C1C")) { close() })
-
-                  var dX = 0f
-                  var dY = 0f
-                  titleBar.setOnTouchListener { _, event ->
-                      if (isMaximized) return@setOnTouchListener false
-                      val parent = windowView.parent as? View ?: return@setOnTouchListener false
-                      when (event.action) {
-                          MotionEvent.ACTION_DOWN -> {
-                              windowView.bringToFront()
-                              dX = windowView.x - event.rawX
-                              dY = windowView.y - event.rawY
-                              true
-                          }
-                          MotionEvent.ACTION_MOVE -> {
-                              val maxX = (parent.width - windowView.width).coerceAtLeast(0).toFloat()
-                              val maxY = (parent.height - windowView.height - dp(54)).coerceAtLeast(0).toFloat()
-                              windowView.x = (event.rawX + dX).coerceIn(0f, maxX)
-                              windowView.y = (event.rawY + dY).coerceIn(0f, maxY)
-                              true
-                          }
-                          else -> false
-                      }
-                  }
-                  container.addView(titleBar)
-
-                  val navBar = LinearLayout(activity).apply {
-                      orientation = LinearLayout.HORIZONTAL
-                      gravity = Gravity.CENTER_VERTICAL
-                      setBackgroundColor(Color.parseColor("#1D2432"))
-                      setPadding(dp(8), dp(6), dp(8), dp(6))
-                  }
-
-                  navBar.addView(createNavChip("⬆️ למעלה") {
-                      val parent = currentDir.parentFile
-                      if (parent != null && currentDir.absolutePath != rootStorage.absolutePath) {
-                          navigateTo(parent)
-                      }
-                  })
-                  navBar.addView(createNavChip("🏠 ראשי") { navigateTo(rootStorage) })
-                  navBar.addView(createNavChip("📥 הורדות") {
-                      navigateTo(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS))
-                  })
-                  navBar.addView(createNavChip("📄 מסמכים") {
-                      navigateTo(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS))
-                  })
-                  container.addView(navBar)
-
-                  pathLabel = TextView(activity).apply {
-                      text = rootStorage.absolutePath
-                      setTextColor(Color.parseColor("#93C5FD"))
-                      textSize = 11f
-                      textDirection = View.TEXT_DIRECTION_LTR
-                      maxLines = 1
-                      ellipsize = TextUtils.TruncateAt.START
-                      setBackgroundColor(Color.parseColor("#131822"))
-                      setPadding(dp(12), dp(5), dp(12), dp(5))
-                  }
-                  container.addView(pathLabel)
-
-                  permissionBanner = LinearLayout(activity).apply {
-                      orientation = LinearLayout.HORIZONTAL
-                      gravity = Gravity.CENTER_VERTICAL
-                      setBackgroundColor(Color.parseColor("#451A03"))
-                      setPadding(dp(12), dp(8), dp(12), dp(8))
-                      visibility = View.GONE
-                  }
-                  val permText = TextView(activity).apply {
-                      text = "נדרשת הרשאת גישה לקבצים כדי להציג תיקיות ומסמכים"
-                      setTextColor(Color.parseColor("#FDE68A"))
-                      textSize = 12f
-                      layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-                  }
-                  val grantPermBtn = TextView(activity).apply {
-                      text = "אשר גישה"
-                      setTextColor(Color.WHITE)
-                      textSize = 12f
-                      typeface = Typeface.DEFAULT_BOLD
-                      setPadding(dp(12), dp(6), dp(12), dp(6))
-                      background = createRoundedBg(Color.parseColor("#D97706"), dp(6))
-                      setOnClickListener { requestStoragePermission() }
-                  }
-                  permissionBanner.addView(permText)
-                  permissionBanner.addView(grantPermBtn)
-                  container.addView(permissionBanner)
-
-                  fileListView = ListView(activity).apply {
-                      dividerHeight = 1
-                      layoutParams = LinearLayout.LayoutParams(
-                          ViewGroup.LayoutParams.MATCH_PARENT,
-                          0,
-                          1f
-                      )
-                      setOnItemClickListener { _, _, position, _ ->
-                          val selected = currentItems[position]
-                          if (selected.isDirectory) {
-                              navigateTo(selected)
-                          } else {
-                              val mime = getMimeType(selected)
-                              onOpenFileRequested(selected, mime)
-                          }
-                      }
-                      setOnItemLongClickListener { _, _, position, _ ->
-                          showFileActionsDialog(currentItems[position])
-                          true
-                      }
-                  }
-                  container.addView(fileListView)
-
-                  return container
-              }
-
-              fun open() {
-                  windowView.visibility = View.VISIBLE
-                  windowView.bringToFront()
-                  onVisibilityChanged(true)
-                  checkPermissionAndRefresh()
-              }
-
-              fun minimize() {
-                  windowView.visibility = View.GONE
-                  onVisibilityChanged(false)
-              }
-
-              fun close() {
-                  currentDir = rootStorage
-                  windowView.visibility = View.GONE
-                  onVisibilityChanged(false)
-              }
-
-              fun toggleVisibility() {
-                  if (windowView.visibility == View.VISIBLE) minimize() else open()
-              }
-
-              private fun toggleMaximize() {
-                  val parent = windowView.parent as? View ?: return
-                  val params = windowView.layoutParams as RelativeLayout.LayoutParams
-                  if (!isMaximized) {
-                      savedLeft = windowView.x.toInt()
-                      savedTop = windowView.y.toInt()
-                      savedWidth = windowView.width
-                      savedHeight = windowView.height
-
-                      windowView.x = 0f
-                      windowView.y = 0f
-                      params.leftMargin = 0
-                      params.topMargin = 0
-                      params.width = parent.width
-                      params.height = parent.height - dp(54)
-                      isMaximized = true
-                  } else {
-                      windowView.x = savedLeft.toFloat()
-                      windowView.y = savedTop.toFloat()
-                      params.width = savedWidth
-                      params.height = savedHeight
-                      isMaximized = false
-                  }
-                  windowView.layoutParams = params
-              }
-
-              fun checkPermissionAndRefresh() {
-                  if (hasStoragePermission()) {
-                      permissionBanner.visibility = View.GONE
-                      navigateTo(currentDir)
-                  } else {
-                      permissionBanner.visibility = View.VISIBLE
-                  }
-              }
-
-              private fun hasStoragePermission(): Boolean {
-                  return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                      Environment.isExternalStorageManager()
-                  } else {
-                      ContextCompat.checkSelfPermission(
-                          activity,
-                          Manifest.permission.READ_EXTERNAL_STORAGE
-                      ) == PackageManager.PERMISSION_GRANTED
-                  }
-              }
-
-              private fun requestStoragePermission() {
-                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                      try {
-                          val intent = Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION).apply {
-                              data = Uri.parse("package:${activity.packageName}")
-                          }
-                          activity.startActivity(intent)
-                      } catch (_: Exception) {
-                          activity.startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION))
-                      }
-                  } else {
-                      ActivityCompat.requestPermissions(
-                          activity,
-                          arrayOf(
-                              Manifest.permission.READ_EXTERNAL_STORAGE,
-                              Manifest.permission.WRITE_EXTERNAL_STORAGE
-                          ),
-                          5001
-                      )
-                  }
-              }
-
-              fun navigateTo(dir: File) {
-                  if (!dir.exists() || !dir.isDirectory) return
-                  currentDir = dir
-                  pathLabel.text = dir.absolutePath
-
-                  val files = dir.listFiles()?.filter { !it.name.startsWith(".") } ?: emptyList()
-                  currentItems = files.sortedWith(
-                      compareBy<File> { !it.isDirectory }.thenBy { it.name.lowercase(Locale.getDefault()) }
-                  )
-                  fileListView.adapter = FileListAdapter(currentItems)
-              }
-
-              private fun showFileActionsDialog(file: File) {
-                  val options = arrayOf("✏️ שנה שם", "🗑️ מחק לצמיתות", "ℹ️ מאפיינים")
-                  AlertDialog.Builder(activity)
-                      .setTitle(file.name)
-                      .setItems(options) { _, which ->
-                          when (which) {
-                              0 -> promptRename(file)
-                              1 -> promptDelete(file)
-                              2 -> {
-                                  val sizeStr = if (file.isDirectory) "תיקייה" else formatSize(file.length())
-                                  val dateStr = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault())
-                                      .format(Date(file.lastModified()))
-                                  AlertDialog.Builder(activity)
-                                      .setTitle("מאפיינים")
-                                      .setMessage("שם: ${file.name}\nגודל: $sizeStr\nשונה לאחרונה: $dateStr\nנתיב: ${file.absolutePath}")
-                                      .setPositiveButton("סגור", null)
-                                      .show()
-                              }
-                          }
-                      }
-                      .show()
-              }
-
-              private fun promptRename(file: File) {
-                  val input = EditText(activity).apply { setText(file.name) }
-                  AlertDialog.Builder(activity)
-                      .setTitle("שינוי שם")
-                      .setView(input)
-                      .setPositiveButton("שמור") { _, _ ->
-                          val newName = input.text.toString().trim()
-                          if (newName.isNotEmpty()) {
-                              val target = File(file.parentFile, newName)
-                              if (file.renameTo(target)) {
-                                  navigateTo(currentDir)
-                              } else {
-                                  Toast.makeText(activity, "שינוי השם נכשל", Toast.LENGTH_SHORT).show()
-                              }
-                          }
-                      }
-                      .setNegativeButton("ביטול", null)
-                      .show()
-              }
-
-              private fun promptDelete(file: File) {
-                  AlertDialog.Builder(activity)
-                      .setTitle("מחיקת קובץ")
-                      .setMessage("האם למחוק את \"${file.name}\"?")
-                      .setPositiveButton("מחק") { _, _ ->
-                          val deleted = if (file.isDirectory) file.deleteRecursively() else file.delete()
-                          if (deleted) {
-                              navigateTo(currentDir)
-                          } else {
-                              Toast.makeText(activity, "המחיקה נכשלה", Toast.LENGTH_SHORT).show()
-                          }
-                      }
-                      .setNegativeButton("ביטול", null)
-                      .show()
-              }
-
-              private fun getMimeType(file: File): String {
-                  val ext = file.extension.lowercase(Locale.getDefault())
-                  return MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext) ?: "*/*"
-              }
-
-              private fun formatSize(bytes: Long): String {
-                  return when {
-                      bytes < 1024 -> "$bytes B"
-                      bytes < 1024 * 1024 -> "${bytes / 1024} KB"
-                      else -> String.format(Locale.US, "%.1f MB", bytes / (1024.0 * 1024.0))
-                  }
-              }
-
-              private fun createWindowControlBtn(label: String, bgColor: Int, onClick: () -> Unit): TextView {
-                  return TextView(activity).apply {
-                      text = label
-                      setTextColor(Color.WHITE)
-                      textSize = 12f
-                      gravity = Gravity.CENTER
-                      background = createRoundedBg(bgColor, dp(6))
-                      layoutParams = LinearLayout.LayoutParams(dp(28), dp(26)).apply {
-                          marginStart = dp(6)
-                      }
-                      setOnClickListener { onClick() }
-                  }
-              }
-
-              private fun createNavChip(label: String, onClick: () -> Unit): TextView {
-                  return TextView(activity).apply {
-                      text = label
-                      setTextColor(Color.WHITE)
-                      textSize = 11f
-                      setPadding(dp(10), dp(5), dp(10), dp(5))
-                      background = createRoundedBg(Color.parseColor("#2B3548"), dp(6))
-                      layoutParams = LinearLayout.LayoutParams(
-                          ViewGroup.LayoutParams.WRAP_CONTENT,
-                          ViewGroup.LayoutParams.WRAP_CONTENT
-                      ).apply {
-                          marginEnd = dp(6)
-                      }
-                      setOnClickListener { onClick() }
-                  }
-              }
-
-              private fun createRoundedBg(fillColor: Int, radiusPx: Int, strokeColor: Int? = null): GradientDrawable {
-                  return GradientDrawable().apply {
-                      setColor(fillColor)
-                      cornerRadius = radiusPx.toFloat()
-                      if (strokeColor != null) setStroke(dp(1), strokeColor)
-                  }
-              }
-
-              private fun dp(value: Int): Int = (value * activity.resources.displayMetrics.density).toInt()
-
-              inner class FileListAdapter(private val items: List<File>) : BaseAdapter() {
-                  override fun getCount(): Int = items.size
-                  override fun getItem(position: Int): Any = items[position]
-                  override fun getItemId(position: Int): Long = position.toLong()
-
-                  override fun getView(position: Int, convertView: View?, parent: ViewGroup?): View {
-                      val file = items[position]
-                      val row = LinearLayout(activity).apply {
-                          orientation = LinearLayout.HORIZONTAL
-                          gravity = Gravity.CENTER_VERTICAL
-                          setPadding(dp(12), dp(9), dp(12), dp(9))
-                      }
-
-                      val icon = TextView(activity).apply {
-                          text = when {
-                              file.isDirectory -> "📁"
-                              file.extension.lowercase() in listOf("jpg", "jpeg", "png", "webp") -> "🖼️"
-                              file.extension.lowercase() in listOf("pdf", "doc", "docx", "txt", "xlsx") -> "📄"
-                              file.extension.lowercase() in listOf("mp4", "mkv", "avi") -> "🎬"
-                              file.extension.lowercase() in listOf("mp3", "wav", "m4a") -> "🎵"
-                              file.extension.lowercase() in listOf("apk", "zip", "rar") -> "📦"
-                              else -> "📃"
-                          }
-                          textSize = 18f
-                          layoutParams = LinearLayout.LayoutParams(dp(32), ViewGroup.LayoutParams.WRAP_CONTENT)
-                      }
-
-                      val nameView = TextView(activity).apply {
-                          text = file.name
-                          setTextColor(Color.WHITE)
-                          textSize = 13f
-                          maxLines = 1
-                          ellipsize = TextUtils.TruncateAt.END
-                          layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-                      }
-
-                      val metaView = TextView(activity).apply {
-                          text = if (file.isDirectory) "תיקייה" else formatSize(file.length())
-                          setTextColor(Color.parseColor("#9CA3AF"))
-                          textSize = 11f
-                          setPadding(dp(8), 0, 0, 0)
-                      }
-
-                      row.addView(icon)
-                      row.addView(nameView)
-                      row.addView(metaView)
-                      return row
-                  }
-              }
-          }
-          EOF
-
-          cat << 'EOF' > app/src/main/java/com/example/windesktop/FloatingNotepad.kt
-          package com.example.windesktop
-
-          import android.Manifest
-          import android.annotation.SuppressLint
-          import android.app.Activity
-          import android.content.ClipData
-          import android.content.ClipboardManager
-          import android.content.Context
-          import android.content.Intent
-          import android.content.pm.PackageManager
-          import android.graphics.Color
-          import android.graphics.Typeface
-          import android.graphics.drawable.GradientDrawable
-          import android.net.Uri
-          import android.os.Build
-          import android.os.Environment
-          import android.provider.Settings
-          import android.text.Editable
-          import android.text.InputType
-          import android.text.TextWatcher
-          import android.view.Gravity
-          import android.view.MotionEvent
-          import android.view.View
-          import android.view.ViewGroup
-          import android.widget.*
-          import androidx.appcompat.app.AlertDialog
-          import androidx.core.app.ActivityCompat
-          import androidx.core.content.ContextCompat
-          import java.io.File
-          import java.nio.charset.StandardCharsets
-
-          class FloatingNotepad(
-              private val activity: Activity,
-              private val onRequestOpenExplorerInDocs: () -> Unit,
-              private val onVisibilityChanged: (Boolean) -> Unit
-          ) {
-
-              val windowView: LinearLayout
-              private lateinit var titleText: TextView
-              private lateinit var editorInput: EditText
-              private lateinit var statusText: TextView
-
-              private var currentFile: File? = null
-              private var isModified: Boolean = false
-              private var suppressWatcher: Boolean = false
-
-              private var isMaximized = false
-              private var savedLeft = 0
-              private var savedTop = 0
-              private var savedWidth = 0
-              private var savedHeight = 0
-
-              init {
-                  windowView = buildWindowUI()
-                  windowView.visibility = View.GONE
-              }
-
-              @SuppressLint("ClickableViewAccessibility")
-              private fun buildWindowUI(): LinearLayout {
-                  val screenW = activity.resources.displayMetrics.widthPixels
-                  val screenH = activity.resources.displayMetrics.heightPixels - dp(60)
-
-                  savedWidth = minOf(dp(580), (screenW * 0.88).toInt())
-                  savedHeight = minOf(dp(380), (screenH * 0.56).toInt())
-                  savedLeft = (screenW - savedWidth) / 2
-                  savedTop = dp(16)
-
-                  val container = LinearLayout(activity).apply {
-                      orientation = LinearLayout.VERTICAL
-                      elevation = dp(20).toFloat()
-                      background = createRoundedBg(Color.parseColor("#F7191F2C"), dp(12), Color.parseColor("#6660A5FA"))
-                      layoutParams = RelativeLayout.LayoutParams(savedWidth, savedHeight).apply {
-                          leftMargin = savedLeft
-                          topMargin = savedTop
-                      }
-                      isClickable = true
-                  }
-
-                  val titleBar = LinearLayout(activity).apply {
-                      orientation = LinearLayout.HORIZONTAL
-                      gravity = Gravity.CENTER_VERTICAL
-                      setBackgroundColor(Color.parseColor("#1E293B"))
-                      setPadding(dp(12), dp(8), dp(8), dp(8))
-                  }
-
-                  titleText = TextView(activity).apply {
-                      text = "📝 ללא שם.txt - פנקס רשימות"
-                      setTextColor(Color.WHITE)
-                      textSize = 13f
-                      typeface = Typeface.DEFAULT_BOLD
-                      maxLines = 1
-                      layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-                  }
-                  titleBar.addView(titleText)
-
-                  titleBar.addView(createWindowControlBtn("—", Color.parseColor("#374151")) { minimize() })
-                  titleBar.addView(createWindowControlBtn("□", Color.parseColor("#374151")) { toggleMaximize() })
-                  titleBar.addView(createWindowControlBtn("✕", Color.parseColor("#B91C1C")) { attemptClose() })
-
-                  var dX = 0f
-                  var dY = 0f
-                  titleBar.setOnTouchListener { _, event ->
-                      if (isMaximized) return@setOnTouchListener false
-                      val parent = windowView.parent as? View ?: return@setOnTouchListener false
-                      when (event.action) {
-                          MotionEvent.ACTION_DOWN -> {
-                              windowView.bringToFront()
-                              dX = windowView.x - event.rawX
-                              dY = windowView.y - event.rawY
-                              true
-                          }
-                          MotionEvent.ACTION_MOVE -> {
-                              val maxX = (parent.width - windowView.width).coerceAtLeast(0).toFloat()
-                              val maxY = (parent.height - windowView.height - dp(54)).coerceAtLeast(0).toFloat()
-                              windowView.x = (event.rawX + dX).coerceIn(0f, maxX)
-                              windowView.y = (event.rawY + dY).coerceIn(0f, maxY)
-                              true
-                          }
-                          else -> false
-                      }
-                  }
-                  container.addView(titleBar)
-
-                  val toolbar = LinearLayout(activity).apply {
-                      orientation = LinearLayout.HORIZONTAL
-                      gravity = Gravity.CENTER_VERTICAL
-                      setBackgroundColor(Color.parseColor("#161D2B"))
-                      setPadding(dp(8), dp(6), dp(8), dp(6))
-                  }
-
-                  toolbar.addView(createToolChip("📄 חדש") { confirmDiscardIfNeeded { createNewDocument() } })
-                  toolbar.addView(createToolChip("📂 פתח") { confirmDiscardIfNeeded { showOpenFileDialog() } })
-                  toolbar.addView(createToolChip("💾 שמור", Color.parseColor("#0369A1")) { saveCurrentDocument() })
-                  toolbar.addView(createToolChip("📥 שמור בשם") { showSaveAsDialog() })
-                  toolbar.addView(createToolChip("📋 העתק") { copyAllToClipboard() })
-                  container.addView(toolbar)
-
-                  editorInput = EditText(activity).apply {
-                      hint = "התחל להקליד כאן..."
-                      setHintTextColor(Color.parseColor("#64748B"))
-                      setTextColor(Color.parseColor("#F8FAFC"))
-                      textSize = 15f
-                      typeface = Typeface.MONOSPACE
-                      gravity = Gravity.TOP or Gravity.START
-                      textDirection = View.TEXT_DIRECTION_ANY_RTL
-                      setBackgroundColor(Color.parseColor("#0F172A"))
-                      setPadding(dp(14), dp(12), dp(14), dp(12))
-                      isVerticalScrollBarEnabled = true
-                      inputType = InputType.TYPE_CLASS_TEXT or
-                              InputType.TYPE_TEXT_FLAG_MULTI_LINE or
-                              InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
-                      layoutParams = LinearLayout.LayoutParams(
-                          ViewGroup.LayoutParams.MATCH_PARENT,
-                          0,
-                          1f
-                      )
-                      setOnFocusChangeListener { _, hasFocus ->
-                          if (hasFocus) windowView.bringToFront()
-                      }
-                  }
-
-                  editorInput.addTextChangedListener(object : TextWatcher {
-                      override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-                      override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                          if (!suppressWatcher && !isModified) {
-                              isModified = true
-                              updateWindowTitle()
-                          }
-                          updateStatusBar()
-                      }
-                      override fun afterTextChanged(s: Editable?) {}
-                  })
-                  container.addView(editorInput)
-
-                  statusText = TextView(activity).apply {
-                      text = "מוכן  |  0 מילים  |  0 תווים"
-                      setTextColor(Color.parseColor("#94A3B8"))
-                      textSize = 11f
-                      setBackgroundColor(Color.parseColor("#1E293B"))
-                      setPadding(dp(12), dp(5), dp(12), dp(5))
-                  }
-                  container.addView(statusText)
-
-                  return container
-              }
-
-              fun openNewOrBringToFront() {
-                  windowView.visibility = View.VISIBLE
-                  windowView.bringToFront()
-                  onVisibilityChanged(true)
-                  updateStatusBar()
-              }
-
-              fun openFile(file: File) {
-                  if (!file.exists() || !file.canRead()) {
-                      Toast.makeText(activity, "לא ניתן לקרוא את הקובץ", Toast.LENGTH_SHORT).show()
-                      return
-                  }
-                  try {
-                      val content = file.readText(StandardCharsets.UTF_8)
-                      suppressWatcher = true
-                      editorInput.setText(content)
-                      editorInput.setSelection(content.length)
-                      suppressWatcher = false
-
-                      currentFile = file
-                      isModified = false
-                      updateWindowTitle()
-                      updateStatusBar(prefix = "נטען: ${file.name}")
-
-                      windowView.visibility = View.VISIBLE
-                      windowView.bringToFront()
-                      onVisibilityChanged(true)
-                  } catch (e: Exception) {
-                      suppressWatcher = false
-                      Toast.makeText(activity, "שגיאה בפתיחת הקובץ: ${e.message}", Toast.LENGTH_SHORT).show()
-                  }
-              }
-
-              fun minimize() {
-                  windowView.visibility = View.GONE
-                  onVisibilityChanged(false)
-              }
-
-              fun toggleVisibility() {
-                  if (windowView.visibility == View.VISIBLE) minimize() else openNewOrBringToFront()
-              }
-
-              private fun attemptClose() {
-                  confirmDiscardIfNeeded {
-                      createNewDocument()
-                      windowView.visibility = View.GONE
-                      onVisibilityChanged(false)
-                  }
-              }
-
-              private fun createNewDocument() {
-                  suppressWatcher = true
-                  editorInput.setText("")
-                  suppressWatcher = false
-                  currentFile = null
-                  isModified = false
-                  updateWindowTitle()
-                  updateStatusBar(prefix = "מסמך חדש")
-              }
-
-              private fun confirmDiscardIfNeeded(onProceed: () -> Unit) {
-                  if (!isModified || editorInput.text.isNullOrEmpty()) {
-                      onProceed()
-                      return
-                  }
-                  AlertDialog.Builder(activity)
-                      .setTitle("שינויים שלא נשמרו")
-                      .setMessage("האם לשמור את השינויים במסמך לפני שתמשיך?")
-                      .setPositiveButton("שמור") { _, _ -> saveCurrentDocument(onSavedCallback = onProceed) }
-                      .setNegativeButton("אל תשמור") { _, _ -> onProceed() }
-                      .setNeutralButton("ביטול", null)
-                      .show()
-              }
-
-              private fun saveCurrentDocument(onSavedCallback: (() -> Unit)? = null) {
-                  val target = currentFile
-                  if (target == null) {
-                      showSaveAsDialog(onSavedCallback)
-                      return
-                  }
-                  writeTextToFile(target, onSavedCallback)
-              }
-
-              private fun showSaveAsDialog(onSavedCallback: (() -> Unit)? = null) {
-                  val layout = LinearLayout(activity).apply {
-                      orientation = LinearLayout.VERTICAL
-                      setPadding(dp(20), dp(12), dp(20), dp(8))
-                  }
-
-                  val nameLabel = TextView(activity).apply {
-                      text = "שם הקובץ:"
-                      textSize = 13f
-                  }
-                  val nameInput = EditText(activity).apply {
-                      hint = "לדוגמה: סיכום_הרצאה.txt"
-                      setText(currentFile?.name ?: "הערה_חדשה.txt")
-                      setSingleLine(true)
-                  }
-
-                  val folderLabel = TextView(activity).apply {
-                      text = "תיקיית יעד:"
-                      textSize = 13f
-                      setPadding(0, dp(12), 0, dp(4))
-                  }
-
-                  val folderSpinner = Spinner(activity).apply {
-                      val folders = arrayOf(
-                          "📄 מסמכים (Documents)",
-                          "📥 הורדות (Downloads)",
-                          "🏠 אחסון ראשי (Internal Storage)"
-                      )
-                      adapter = ArrayAdapter(activity, android.R.layout.simple_spinner_dropdown_item, folders)
-                  }
-
-                  layout.addView(nameLabel)
-                  layout.addView(nameInput)
-                  layout.addView(folderLabel)
-                  layout.addView(folderSpinner)
-
-                  AlertDialog.Builder(activity)
-                      .setTitle("שמירת קובץ טקסט")
-                      .setView(layout)
-                      .setPositiveButton("שמור") { _, _ ->
-                          var rawName = nameInput.text.toString().trim()
-                          if (rawName.isEmpty()) rawName = "ללא_שם.txt"
-                          if (!rawName.contains(".")) rawName = "$rawName.txt"
-
-                          val targetDir = when (folderSpinner.selectedItemPosition) {
-                              0 -> Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS)
-                              1 -> Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
-                              else -> Environment.getExternalStorageDirectory()
-                          }
-
-                          if (!hasStoragePermission()) {
-                              promptPermissionOrFallbackSave(rawName, onSavedCallback)
-                          } else {
-                              if (!targetDir.exists()) targetDir.mkdirs()
-                              writeTextToFile(File(targetDir, rawName), onSavedCallback)
-                          }
-                      }
-                      .setNegativeButton("ביטול", null)
-                      .show()
-              }
-
-              private fun promptPermissionOrFallbackSave(fileName: String, onSavedCallback: (() -> Unit)?) {
-                  AlertDialog.Builder(activity)
-                      .setTitle("נדרשת הרשאת אחסון")
-                      .setMessage("כדי לשמור ישירות לתיקיית Documents/Downloads נדרשת הרשאת גישה לקבצים. תוכל לאשר כעת או לשמור בתיקיית הגיבוי הפנימית.")
-                      .setPositiveButton("אשר גישה לקבצים") { _, _ -> requestStoragePermission() }
-                      .setNegativeButton("שמור בגיבוי פנימי") { _, _ ->
-                          val fallbackDir = activity.getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS) ?: activity.filesDir
-                          if (!fallbackDir.exists()) fallbackDir.mkdirs()
-                          writeTextToFile(File(fallbackDir, fileName), onSavedCallback)
-                      }
-                      .show()
-              }
-
-              private fun writeTextToFile(file: File, onSavedCallback: (() -> Unit)? = null) {
-                  try {
-                      file.parentFile?.mkdirs()
-                      file.writeText(editorInput.text.toString(), StandardCharsets.UTF_8)
-                      currentFile = file
-                      isModified = false
-                      updateWindowTitle()
-                      updateStatusBar(prefix = "נשמר בהצלחה: ${file.name}")
-                      Toast.makeText(activity, "הקובץ נשמר: ${file.absolutePath}", Toast.LENGTH_SHORT).show()
-                      onSavedCallback?.invoke()
-                  } catch (e: Exception) {
-                      Toast.makeText(activity, "שגיאה בשמירת הקובץ: ${e.message}", Toast.LENGTH_LONG).show()
-                  }
-              }
-
-              private fun showOpenFileDialog() {
-                  val docsDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS)
-                  val downloadsDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
-                  val appDocsDir = activity.getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS)
-
-                  val candidateFiles = mutableListOf<File>()
-                  listOfNotNull(docsDir, downloadsDir, appDocsDir).forEach { dir ->
-                      if (dir.exists() && dir.isDirectory) {
-                          dir.listFiles()
-                              ?.filter { it.isFile && it.extension.lowercase() in listOf("txt", "md", "log", "csv", "json") }
-                              ?.forEach { candidateFiles.add(it) }
-                      }
-                  }
-
-                  val sortedFiles = candidateFiles
-                      .distinctBy { it.absolutePath }
-                      .sortedByDescending { it.lastModified() }
-                      .take(15)
-
-                  if (sortedFiles.isEmpty()) {
-                      AlertDialog.Builder(activity)
-                          .setTitle("פתיחת קובץ טקסט")
-                          .setMessage("לא נמצאו קובצי .txt אחרונים בתיקיות מסמכים/הורדות. לפתוח את סייר הקבצים לחיפוש ידני?")
-                          .setPositiveButton("פתח סייר קבצים") { _, _ ->
-                              minimize()
-                              onRequestOpenExplorerInDocs()
-                          }
-                          .setNegativeButton("ביטול", null)
-                          .show()
-                      return
-                  }
-
-                  val labels = sortedFiles.map { "📄 ${it.name}  (${it.parentFile?.name})" }.toTypedArray()
-                  AlertDialog.Builder(activity)
-                      .setTitle("בחר קובץ לפתיחה")
-                      .setItems(labels) { _, which -> openFile(sortedFiles[which]) }
-                      .setNeutralButton("עיין בסייר הקבצים...") { _, _ ->
-                          minimize()
-                          onRequestOpenExplorerInDocs()
-                      }
-                      .show()
-              }
-
-              private fun copyAllToClipboard() {
-                  val text = editorInput.text.toString()
-                  if (text.isEmpty()) return
-                  val clipboard = activity.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                  clipboard.setPrimaryClip(ClipData.newPlainText("Notepad Text", text))
-                  Toast.makeText(activity, "הטקסט הועתק ללוח", Toast.LENGTH_SHORT).show()
-              }
-
-              private fun toggleMaximize() {
-                  val parent = windowView.parent as? View ?: return
-                  val params = windowView.layoutParams as RelativeLayout.LayoutParams
-                  if (!isMaximized) {
-                      savedLeft = windowView.x.toInt()
-                      savedTop = windowView.y.toInt()
-                      savedWidth = windowView.width
-                      savedHeight = windowView.height
-
-                      windowView.x = 0f
-                      windowView.y = 0f
-                      params.leftMargin = 0
-                      params.topMargin = 0
-                      params.width = parent.width
-                      params.height = parent.height - dp(54)
-                      isMaximized = true
-                  } else {
-                      windowView.x = savedLeft.toFloat()
-                      windowView.y = savedTop.toFloat()
-                      params.width = savedWidth
-                      params.height = savedHeight
-                      isMaximized = false
-                  }
-                  windowView.layoutParams = params
-              }
-
-              private fun updateWindowTitle() {
-                  val fileName = currentFile?.name ?: "ללא שם.txt"
-                  val dirtyStar = if (isModified) "*" else ""
-                  titleText.text = "📝 $dirtyStar$fileName - פנקס רשימות"
-              }
-
-              private fun updateStatusBar(prefix: String? = null) {
-                  val text = editorInput.text?.toString() ?: ""
-                  val charCount = text.length
-                  val wordCount = if (text.isBlank()) 0 else text.trim().split(Regex("\\s+")).size
-                  val stateLabel = prefix ?: (currentFile?.parentFile?.name ?: "טיוטה")
-                  statusText.text = "$stateLabel  |  $wordCount מילים  |  $charCount תווים"
-              }
-
-              private fun hasStoragePermission(): Boolean {
-                  return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                      Environment.isExternalStorageManager()
-                  } else {
-                      ContextCompat.checkSelfPermission(
-                          activity,
-                          Manifest.permission.WRITE_EXTERNAL_STORAGE
-                      ) == PackageManager.PERMISSION_GRANTED
-                  }
-              }
-
-              private fun requestStoragePermission() {
-                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                      try {
-                          val intent = Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION).apply {
-                              data = Uri.parse("package:${activity.packageName}")
-                          }
-                          activity.startActivity(intent)
-                      } catch (_: Exception) {
-                          activity.startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION))
-                      }
-                  } else {
-                      ActivityCompat.requestPermissions(
-                          activity,
-                          arrayOf(
-                              Manifest.permission.READ_EXTERNAL_STORAGE,
-                              Manifest.permission.WRITE_EXTERNAL_STORAGE
-                          ),
-                          5002
-                      )
-                  }
-              }
-
-              private fun createWindowControlBtn(label: String, bgColor: Int, onClick: () -> Unit): TextView {
-                  return TextView(activity).apply {
-                      text = label
-                      setTextColor(Color.WHITE)
-                      textSize = 12f
-                      gravity = Gravity.CENTER
-                      background = createRoundedBg(bgColor, dp(6))
-                      layoutParams = LinearLayout.LayoutParams(dp(28), dp(26)).apply {
-                          marginStart = dp(6)
-                      }
-                      setOnClickListener { onClick() }
-                  }
-              }
-
-              private fun createToolChip(
-                  label: String,
-                  bgColor: Int = Color.parseColor("#273246"),
-                  onClick: () -> Unit
-              ): TextView {
-                  return TextView(activity).apply {
-                      text = label
-                      setTextColor(Color.WHITE)
-                      textSize = 11f
-                      setPadding(dp(9), dp(5), dp(9), dp(5))
-                      background = createRoundedBg(bgColor, dp(6))
-                      layoutParams = LinearLayout.LayoutParams(
-                          ViewGroup.LayoutParams.WRAP_CONTENT,
-                          ViewGroup.LayoutParams.WRAP_CONTENT
-                      ).apply {
-                          marginEnd = dp(6)
-                      }
-                      setOnClickListener { onClick() }
-                  }
-              }
-
-              private fun createRoundedBg(fillColor: Int, radiusPx: Int, strokeColor: Int? = null): GradientDrawable {
-                  return GradientDrawable().apply {
-                      setColor(fillColor)
-                      cornerRadius = radiusPx.toFloat()
-                      if (strokeColor != null) setStroke(dp(1), strokeColor)
-                  }
-              }
-
-              private fun dp(value: Int): Int = (value * activity.resources.displayMetrics.density).toInt()
-          }
-          EOF
-
-          cat << 'EOF' > app/src/main/java/com/example/windesktop/FloatingCalculator.kt
-          package com.example.windesktop
-
-          import android.annotation.SuppressLint
-          import android.app.Activity
-          import android.content.ClipData
-          import android.content.ClipboardManager
-          import android.content.Context
-          import android.graphics.Color
-          import android.graphics.Typeface
-          import android.graphics.drawable.GradientDrawable
-          import android.text.TextUtils
-          import android.view.Gravity
-          import android.view.MotionEvent
-          import android.view.View
-          import android.view.ViewGroup
-          import android.widget.LinearLayout
-          import android.widget.RelativeLayout
-          import android.widget.TextView
-          import android.widget.Toast
-          import java.math.BigDecimal
-          import java.math.RoundingMode
-
-          class FloatingCalculator(
-              private val activity: Activity,
-              private val onVisibilityChanged: (Boolean) -> Unit
-          ) {
-
-              val windowView: LinearLayout
-              private lateinit var expressionText: TextView
-              private lateinit var resultText: TextView
-
-              private var currentExpression: String = ""
-              private var lastResult: String = "0"
-              private var justEvaluated: Boolean = false
-
-              private var isMaximized = false
-              private var savedLeft = 0
-              private var savedTop = 0
-              private var savedWidth = 0
-              private var savedHeight = 0
-
-              init {
-                  windowView = buildWindowUI()
-                  windowView.visibility = View.GONE
-              }
-
-              @SuppressLint("ClickableViewAccessibility")
-              private fun buildWindowUI(): LinearLayout {
-                  val screenW = activity.resources.displayMetrics.widthPixels
-                  val screenH = activity.resources.displayMetrics.heightPixels - dp(60)
-
-                  savedWidth = minOf(dp(340), (screenW * 0.82).toInt())
-                  savedHeight = minOf(dp(460), (screenH * 0.85).toInt())
-                  savedLeft = (screenW - savedWidth) / 2
-                  savedTop = (screenH - savedHeight) / 2
-
-                  val container = LinearLayout(activity).apply {
-                      orientation = LinearLayout.VERTICAL
-                      elevation = dp(22).toFloat()
-                      background = createRoundedBg(Color.parseColor("#F7181E2A"), dp(14), Color.parseColor("#5560A5FA"))
-                      layoutParams = RelativeLayout.LayoutParams(savedWidth, savedHeight).apply {
-                          leftMargin = savedLeft
-                          topMargin = savedTop
-                      }
-                      isClickable = true
-                  }
-
-                  val titleBar = LinearLayout(activity).apply {
-                      orientation = LinearLayout.HORIZONTAL
-                      gravity = Gravity.CENTER_VERTICAL
-                      setBackgroundColor(Color.parseColor("#1E293B"))
-                      setPadding(dp(12), dp(8), dp(8), dp(8))
-                  }
-
-                  val titleLabel = TextView(activity).apply {
-                      text = "🧮 מחשבון"
-                      setTextColor(Color.WHITE)
-                      textSize = 13f
-                      typeface = Typeface.DEFAULT_BOLD
-                      layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-                  }
-                  titleBar.addView(titleLabel)
-
-                  titleBar.addView(createWindowControlBtn("—", Color.parseColor("#374151")) { minimize() })
-                  titleBar.addView(createWindowControlBtn("□", Color.parseColor("#374151")) { toggleMaximize() })
-                  titleBar.addView(createWindowControlBtn("✕", Color.parseColor("#B91C1C")) { close() })
-
-                  var dX = 0f
-                  var dY = 0f
-                  titleBar.setOnTouchListener { _, event ->
-                      if (isMaximized) return@setOnTouchListener false
-                      val parent = windowView.parent as? View ?: return@setOnTouchListener false
-                      when (event.action) {
-                          MotionEvent.ACTION_DOWN -> {
-                              windowView.bringToFront()
-                              dX = windowView.x - event.rawX
-                              dY = windowView.y - event.rawY
-                              true
-                          }
-                          MotionEvent.ACTION_MOVE -> {
-                              val maxX = (parent.width - windowView.width).coerceAtLeast(0).toFloat()
-                              val maxY = (parent.height - windowView.height - dp(54)).coerceAtLeast(0).toFloat()
-                              windowView.x = (event.rawX + dX).coerceIn(0f, maxX)
-                              windowView.y = (event.rawY + dY).coerceIn(0f, maxY)
-                              true
-                          }
-                          else -> false
-                      }
-                  }
-                  container.addView(titleBar)
-
-                  val displayPanel = LinearLayout(activity).apply {
-                      orientation = LinearLayout.VERTICAL
-                      gravity = Gravity.END or Gravity.BOTTOM
-                      setBackgroundColor(Color.parseColor("#0F172A"))
-                      setPadding(dp(16), dp(12), dp(16), dp(12))
-                      layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(105))
-                      setOnClickListener { copyResultToClipboard() }
-                  }
-
-                  expressionText = TextView(activity).apply {
-                      text = ""
-                      setTextColor(Color.parseColor("#94A3B8"))
-                      textSize = 14f
-                      maxLines = 1
-                      ellipsize = TextUtils.TruncateAt.START
-                      gravity = Gravity.END
-                      textDirection = View.TEXT_DIRECTION_LTR
-                  }
-
-                  resultText = TextView(activity).apply {
-                      text = "0"
-                      setTextColor(Color.WHITE)
-                      textSize = 32f
-                      typeface = Typeface.DEFAULT_BOLD
-                      maxLines = 1
-                      ellipsize = TextUtils.TruncateAt.START
-                      gravity = Gravity.END
-                      textDirection = View.TEXT_DIRECTION_LTR
-                  }
-
-                  displayPanel.addView(expressionText)
-                  displayPanel.addView(resultText)
-                  container.addView(displayPanel)
-
-                  val keypadContainer = LinearLayout(activity).apply {
-                      orientation = LinearLayout.VERTICAL
-                      setPadding(dp(8), dp(8), dp(8), dp(8))
-                      layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
-                  }
-
-                  val rows = listOf(
-                      listOf("C", "( )", "%", "÷"),
-                      listOf("7", "8", "9", "×"),
-                      listOf("4", "5", "6", "−"),
-                      listOf("1", "2", "3", "+"),
-                      listOf("0", ".", "⌫", "=")
-                  )
-
-                  for (rowItems in rows) {
-                      val rowLayout = LinearLayout(activity).apply {
-                          orientation = LinearLayout.HORIZONTAL
-                          layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
-                      }
-                      for (token in rowItems) {
-                          val btnBg = when (token) {
-                              "=" -> Color.parseColor("#0078D4")
-                              "C", "⌫" -> Color.parseColor("#3B262B")
-                              "÷", "×", "−", "+", "%", "( )" -> Color.parseColor("#243044")
-                              else -> Color.parseColor("#1E2636")
-                          }
-                          val btnTextColor = when (token) {
-                              "C", "⌫" -> Color.parseColor("#FCA5A5")
-                              "÷", "×", "−", "+", "%", "( )" -> Color.parseColor("#7DD3FC")
-                              else -> Color.WHITE
-                          }
-
-                          val keyBtn = TextView(activity).apply {
-                              text = token
-                              setTextColor(btnTextColor)
-                              textSize = 18f
-                              typeface = Typeface.DEFAULT_BOLD
-                              gravity = Gravity.CENTER
-                              background = createRoundedBg(btnBg, dp(8))
-                              layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply {
-                                  setMargins(dp(3), dp(3), dp(3), dp(3))
-                              }
-                              setOnClickListener {
-                                  windowView.bringToFront()
-                                  onKeyPressed(token)
-                              }
-                          }
-                          rowLayout.addView(keyBtn)
-                      }
-                      keypadContainer.addView(rowLayout)
-                  }
-
-                  container.addView(keypadContainer)
-                  return container
-              }
-
-              private fun onKeyPressed(token: String) {
-                  when (token) {
-                      "C" -> {
-                          currentExpression = ""
-                          lastResult = "0"
-                          justEvaluated = false
-                          expressionText.text = ""
-                          resultText.text = "0"
-                      }
-                      "⌫" -> {
-                          if (justEvaluated) justEvaluated = false
-                          if (currentExpression.isNotEmpty()) {
-                              currentExpression = currentExpression.dropLast(1)
-                              expressionText.text = currentExpression
-                              updateLivePreview()
-                          }
-                      }
-                      "( )" -> {
-                          if (justEvaluated) {
-                              currentExpression = ""
-                              justEvaluated = false
-                          }
-                          val openCount = currentExpression.count { it == '(' }
-                          val closeCount = currentExpression.count { it == ')' }
-                          val lastChar = currentExpression.lastOrNull()
-                          val appendParen = if (openCount > closeCount && lastChar != null && (lastChar.isDigit() || lastChar == ')')) {
-                              ")"
-                          } else {
-                              if (lastChar != null && (lastChar.isDigit() || lastChar == ')')) "×(" else "("
-                          }
-                          currentExpression += appendParen
-                          expressionText.text = currentExpression
-                      }
-                      "=" -> {
-                          if (currentExpression.isBlank()) return
-                          val evaluated = evaluateSafely(currentExpression)
-                          if (evaluated != null) {
-                              expressionText.text = "$currentExpression ="
-                              resultText.text = evaluated
-                              lastResult = evaluated
-                              currentExpression = evaluated
-                              justEvaluated = true
-                          } else {
-                              resultText.text = "שגיאת חישוב"
-                          }
-                      }
-                      "÷", "×", "−", "+", "%" -> {
-                          if (justEvaluated) {
-                              currentExpression = lastResult
-                              justEvaluated = false
-                          }
-                          if (currentExpression.isEmpty()) {
-                              if (token == "−") currentExpression = "-"
-                          } else {
-                              val last = currentExpression.last()
-                              if (last in listOf('÷', '×', '−', '+', '%')) {
-                                  currentExpression = currentExpression.dropLast(1) + token
-                              } else {
-                                  currentExpression += token
-                              }
-                          }
-                          expressionText.text = currentExpression
-                      }
-                      "." -> {
-                          if (justEvaluated) {
-                              currentExpression = "0."
-                              justEvaluated = false
-                          } else {
-                              val lastNumber = currentExpression.takeLastWhile { it.isDigit() || it == '.' }
-                              if (!lastNumber.contains('.')) {
-                                  currentExpression += if (lastNumber.isEmpty()) "0." else "."
-                              }
-                          }
-                          expressionText.text = currentExpression
-                      }
-                      else -> {
-                          if (justEvaluated) {
-                              currentExpression = token
-                              justEvaluated = false
-                          } else {
-                              currentExpression += token
-                          }
-                          expressionText.text = currentExpression
-                          updateLivePreview()
-                      }
-                  }
-              }
-
-              private fun updateLivePreview() {
-                  if (currentExpression.isBlank()) {
-                      resultText.text = "0"
-                      return
-                  }
-                  val preview = evaluateSafely(currentExpression)
-                  if (preview != null) resultText.text = preview
-              }
-
-              private fun evaluateSafely(rawExpr: String): String? {
-                  return try {
-                      val normalized = rawExpr
-                          .replace("×", "*")
-                          .replace("÷", "/")
-                          .replace("−", "-")
-                          .replace("%", "/100")
-                          .trim()
-                      if (normalized.isEmpty()) return null
-                      val value = parseExpression(normalized)
-                      if (value.isNaN() || value.isInfinite()) return null
-
-                      BigDecimal.valueOf(value)
-                          .setScale(8, RoundingMode.HALF_UP)
-                          .stripTrailingZeros()
-                          .toPlainString()
-                  } catch (_: Exception) {
-                      null
-                  }
-              }
-
-              private fun parseExpression(expr: String): Double {
-                  return object {
-                      var pos = -1
-                      var ch = 0
-
-                      fun nextChar() {
-                          ch = if (++pos < expr.length) expr[pos].code else -1
-                      }
-
-                      fun eat(charToEat: Int): Boolean {
-                          while (ch == ' '.code) nextChar()
-                          if (ch == charToEat) {
-                              nextChar()
-                              return true
-                          }
-                          return false
-                      }
-
-                      fun parse(): Double {
-                          nextChar()
-                          val x = parseAddSub()
-                          if (pos < expr.length) throw RuntimeException("Unexpected char")
-                          return x
-                      }
-
-                      fun parseAddSub(): Double {
-                          var x = parseMulDiv()
-                          while (true) {
-                              when {
-                                  eat('+'.code) -> x += parseMulDiv()
-                                  eat('-'.code) -> x -= parseMulDiv()
-                                  else -> return x
-                              }
-                          }
-                      }
-
-                      fun parseMulDiv(): Double {
-                          var x = parseFactor()
-                          while (true) {
-                              when {
-                                  eat('*'.code) -> x *= parseFactor()
-                                  eat('/'.code) -> {
-                                      val divisor = parseFactor()
-                                      if (divisor == 0.0) throw ArithmeticException("Division by zero")
-                                      x /= divisor
-                                  }
-                                  else -> return x
-                              }
-                          }
-                      }
-
-                      fun parseFactor(): Double {
-                          if (eat('+'.code)) return parseFactor()
-                          if (eat('-'.code)) return -parseFactor()
-
-                          var x: Double
-                          val startPos = pos
-                          if (eat('('.code)) {
-                              x = parseAddSub()
-                              eat(')'.code)
-                          } else if ((ch >= '0'.code && ch <= '9'.code) || ch == '.'.code) {
-                              while ((ch >= '0'.code && ch <= '9'.code) || ch == '.'.code) nextChar()
-                              x = expr.substring(startPos, pos).toDouble()
-                          } else {
-                              throw RuntimeException("Unexpected")
-                          }
-                          return x
-                      }
-                  }.parse()
-              }
-
-              private fun copyResultToClipboard() {
-                  val value = resultText.text.toString()
-                  if (value.isBlank() || value == "שגיאת חישוב") return
-                  val clipboard = activity.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                  clipboard.setPrimaryClip(ClipData.newPlainText("Calculator Result", value))
-                  Toast.makeText(activity, "התוצאה הועתקה: $value", Toast.LENGTH_SHORT).show()
-              }
-
-              fun open() {
-                  windowView.visibility = View.VISIBLE
-                  windowView.bringToFront()
-                  onVisibilityChanged(true)
-              }
-
-              fun minimize() {
-                  windowView.visibility = View.GONE
-                  onVisibilityChanged(false)
-              }
-
-              fun close() {
-                  currentExpression = ""
-                  lastResult = "0"
-                  justEvaluated = false
-                  expressionText.text = ""
-                  resultText.text = "0"
-                  windowView.visibility = View.GONE
-                  onVisibilityChanged(false)
-              }
-
-              fun toggleVisibility() {
-                  if (windowView.visibility == View.VISIBLE) minimize() else open()
-              }
-
-              private fun toggleMaximize() {
-                  val parent = windowView.parent as? View ?: return
-                  val params = windowView.layoutParams as RelativeLayout.LayoutParams
-                  if (!isMaximized) {
-                      savedLeft = windowView.x.toInt()
-                      savedTop = windowView.y.toInt()
-                      savedWidth = windowView.width
-                      savedHeight = windowView.height
-
-                      windowView.x = 0f
-                      windowView.y = 0f
-                      params.leftMargin = 0
-                      params.topMargin = 0
-                      params.width = parent.width
-                      params.height = parent.height - dp(54)
-                      isMaximized = true
-                  } else {
-                      windowView.x = savedLeft.toFloat()
-                      windowView.y = savedTop.toFloat()
-                      params.width = savedWidth
-                      params.height = savedHeight
-                      isMaximized = false
-                  }
-                  windowView.layoutParams = params
-              }
-
-              private fun createWindowControlBtn(label: String, bgColor: Int, onClick: () -> Unit): TextView {
-                  return TextView(activity).apply {
-                      text = label
-                      setTextColor(Color.WHITE)
-                      textSize = 12f
-                      gravity = Gravity.CENTER
-                      background = createRoundedBg(bgColor, dp(6))
-                      layoutParams = LinearLayout.LayoutParams(dp(28), dp(26)).apply {
-                          marginStart = dp(6)
-                      }
-                      setOnClickListener { onClick() }
-                  }
-              }
-
-              private fun createRoundedBg(fillColor: Int, radiusPx: Int, strokeColor: Int? = null): GradientDrawable {
-                  return GradientDrawable().apply {
-                      setColor(fillColor)
-                      cornerRadius = radiusPx.toFloat()
-                      if (strokeColor != null) setStroke(dp(1), strokeColor)
-                  }
-              }
-
-              private fun dp(value: Int): Int = (value * activity.resources.displayMetrics.density).toInt()
-          }
-          EOF
-
-          cat << 'EOF' > app/src/main/java/com/example/windesktop/ActionCenterPanel.kt
-          package com.example.windesktop
-
-          import android.Manifest
-          import android.app.Activity
-          import android.bluetooth.BluetoothManager
-          import android.content.Context
-          import android.content.Intent
-          import android.content.pm.PackageManager
-          import android.graphics.Color
-          import android.graphics.Typeface
-          import android.graphics.drawable.GradientDrawable
-          import android.net.Uri
-          import android.net.wifi.WifiManager
-          import android.os.Build
-          import android.os.Handler
-          import android.os.Looper
-          import android.provider.Settings
-          import android.view.Gravity
-          import android.view.View
-          import android.view.ViewGroup
-          import android.widget.*
-          import androidx.core.app.ActivityCompat
-          import androidx.core.content.ContextCompat
-
-          class ActionCenterPanel(
-              private val activity: Activity,
-              private val shizukuController: ShizukuWindowController,
-              private val onOpenSystemSettingsClicked: () -> Unit
-          ) {
-
-              val panelView: LinearLayout
-              private lateinit var wifiTile: LinearLayout
-              private lateinit var wifiStatusLabel: TextView
-              private lateinit var btTile: LinearLayout
-              private lateinit var btStatusLabel: TextView
-              private lateinit var brightnessSeekBar: SeekBar
-              private lateinit var brightnessPercentLabel: TextView
-              private lateinit var writeSettingsHintBtn: TextView
-
-              private val handler = Handler(Looper.getMainLooper())
-
-              init {
-                  panelView = buildPanelUI()
-                  panelView.visibility = View.GONE
-              }
-
-              private fun buildPanelUI(): LinearLayout {
-                  val screenW = activity.resources.displayMetrics.widthPixels
-                  val panelWidth = minOf(dp(340), (screenW * 0.90).toInt())
-
-                  val container = LinearLayout(activity).apply {
-                      orientation = LinearLayout.VERTICAL
-                      visibility = View.GONE
-                      elevation = dp(26).toFloat()
-                      setPadding(dp(16), dp(16), dp(16), dp(16))
-                      background = createRoundedBg(Color.parseColor("#F51C2331"), dp(14), Color.parseColor("#44FFFFFF"))
-                      isClickable = true
-                  }
-
-                  val headerRow = LinearLayout(activity).apply {
-                      orientation = LinearLayout.HORIZONTAL
-                      gravity = Gravity.CENTER_VERTICAL
-                      layoutParams = LinearLayout.LayoutParams(
-                          ViewGroup.LayoutParams.MATCH_PARENT,
-                          ViewGroup.LayoutParams.WRAP_CONTENT
-                      ).apply {
-                          bottomMargin = dp(12)
-                      }
-                  }
-
-                  val headerTitle = TextView(activity).apply {
-                      text = "מרכז בקרה מהיר"
-                      setTextColor(Color.WHITE)
-                      textSize = 14f
-                      typeface = Typeface.DEFAULT_BOLD
-                      layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-                  }
-
-                  val settingsShortcutBtn = TextView(activity).apply {
-                      text = "⚙️ הגדרות"
-                      setTextColor(Color.parseColor("#93C5FD"))
-                      textSize = 12f
-                      setPadding(dp(10), dp(5), dp(10), dp(5))
-                      background = createRoundedBg(Color.parseColor("#2A3447"), dp(6))
-                      setOnClickListener {
-                          hide()
-                          onOpenSystemSettingsClicked()
-                      }
-                  }
-
-                  headerRow.addView(headerTitle)
-                  headerRow.addView(settingsShortcutBtn)
-                  container.addView(headerRow)
-
-                  val tilesRow = LinearLayout(activity).apply {
-                      orientation = LinearLayout.HORIZONTAL
-                      layoutParams = LinearLayout.LayoutParams(
-                          ViewGroup.LayoutParams.MATCH_PARENT,
-                          ViewGroup.LayoutParams.WRAP_CONTENT
-                      ).apply {
-                          bottomMargin = dp(14)
-                      }
-                  }
-
-                  wifiStatusLabel = TextView(activity).apply {
-                      text = "בודק..."
-                      setTextColor(Color.parseColor("#CBD5E1"))
-                      textSize = 11f
-                  }
-                  wifiTile = createQuickToggleTile(
-                      icon = "📶",
-                      title = "Wi-Fi",
-                      subtitleView = wifiStatusLabel,
-                      onClick = { toggleWifi() },
-                      onLongClick = {
-                          hide()
-                          activity.startActivity(Intent(Settings.ACTION_WIFI_SETTINGS))
-                      }
-                  ).apply {
-                      layoutParams = LinearLayout.LayoutParams(0, dp(72), 1f).apply {
-                          marginEnd = dp(8)
-                      }
-                  }
-
-                  btStatusLabel = TextView(activity).apply {
-                      text = "בודק..."
-                      setTextColor(Color.parseColor("#CBD5E1"))
-                      textSize = 11f
-                  }
-                  btTile = createQuickToggleTile(
-                      icon = "🔵",
-                      title = "Bluetooth",
-                      subtitleView = btStatusLabel,
-                      onClick = { toggleBluetooth() },
-                      onLongClick = {
-                          hide()
-                          activity.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
-                      }
-                  ).apply {
-                      layoutParams = LinearLayout.LayoutParams(0, dp(72), 1f)
-                  }
-
-                  tilesRow.addView(wifiTile)
-                  tilesRow.addView(btTile)
-                  container.addView(tilesRow)
-
-                  val brightnessCard = LinearLayout(activity).apply {
-                      orientation = LinearLayout.VERTICAL
-                      setPadding(dp(12), dp(10), dp(12), dp(10))
-                      background = createRoundedBg(Color.parseColor("#252E3F"), dp(10))
-                  }
-
-                  val brightnessHeader = LinearLayout(activity).apply {
-                      orientation = LinearLayout.HORIZONTAL
-                      gravity = Gravity.CENTER_VERTICAL
-                  }
-                  val brightnessTitle = TextView(activity).apply {
-                      text = "☀️ בהירות מסך"
-                      setTextColor(Color.WHITE)
-                      textSize = 13f
-                      typeface = Typeface.DEFAULT_BOLD
-                      layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-                  }
-                  brightnessPercentLabel = TextView(activity).apply {
-                      text = "50%"
-                      setTextColor(Color.parseColor("#93C5FD"))
-                      textSize = 12f
-                      typeface = Typeface.DEFAULT_BOLD
-                  }
-                  brightnessHeader.addView(brightnessTitle)
-                  brightnessHeader.addView(brightnessPercentLabel)
-                  brightnessCard.addView(brightnessHeader)
-
-                  brightnessSeekBar = SeekBar(activity).apply {
-                      max = 255
-                      progress = 128
-                      layoutParams = LinearLayout.LayoutParams(
-                          ViewGroup.LayoutParams.MATCH_PARENT,
-                          ViewGroup.LayoutParams.WRAP_CONTENT
-                      ).apply {
-                          topMargin = dp(8)
-                      }
-                      setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-                          override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
-                              val pct = ((progress / 255.0) * 100).toInt().coerceIn(1, 100)
-                              brightnessPercentLabel.text = "$pct%"
-                              if (fromUser) {
-                                  applyScreenBrightness(progress.coerceIn(5, 255))
-                              }
-                          }
-                          override fun onStartTrackingTouch(seekBar: SeekBar?) {}
-                          override fun onStopTrackingTouch(seekBar: SeekBar?) {}
-                      })
-                  }
-                  brightnessCard.addView(brightnessSeekBar)
-
-                  writeSettingsHintBtn = TextView(activity).apply {
-                      text = "🔓 אשר שמירת בהירות ברמת מערכת"
-                      setTextColor(Color.parseColor("#FDE68A"))
-                      textSize = 11f
-                      gravity = Gravity.CENTER
-                      setPadding(dp(8), dp(6), dp(8), dp(6))
-                      background = createRoundedBg(Color.parseColor("#451A03"), dp(6))
-                      layoutParams = LinearLayout.LayoutParams(
-                          ViewGroup.LayoutParams.MATCH_PARENT,
-                          ViewGroup.LayoutParams.WRAP_CONTENT
-                      ).apply {
-                          topMargin = dp(8)
-                      }
-                      visibility = View.GONE
-                      setOnClickListener {
-                          val intent = Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS).apply {
-                              data = Uri.parse("package:${activity.packageName}")
-                          }
-                          activity.startActivity(intent)
-                      }
-                  }
-                  brightnessCard.addView(writeSettingsHintBtn)
-
-                  container.addView(brightnessCard)
-
-                  val tipText = TextView(activity).apply {
-                      text = "טיפ: לחיצה ארוכה על Wi-Fi או Bluetooth פותחת הגדרות מתקדמות"
-                      setTextColor(Color.parseColor("#94A3B8"))
-                      textSize = 10f
-                      gravity = Gravity.CENTER
-                      layoutParams = LinearLayout.LayoutParams(
-                          ViewGroup.LayoutParams.MATCH_PARENT,
-                          ViewGroup.LayoutParams.WRAP_CONTENT
-                      ).apply {
-                          topMargin = dp(10)
-                      }
-                  }
-                  container.addView(tipText)
-
-                  val params = RelativeLayout.LayoutParams(
-                      panelWidth,
-                      ViewGroup.LayoutParams.WRAP_CONTENT
-                  ).apply {
-                      addRule(RelativeLayout.ABOVE, 2001)
-                      addRule(RelativeLayout.ALIGN_PARENT_RIGHT)
-                      rightMargin = dp(12)
-                      bottomMargin = dp(8)
-                  }
-                  container.layoutParams = params
-
-                  return container
-              }
-
-              private fun createQuickToggleTile(
-                  icon: String,
-                  title: String,
-                  subtitleView: TextView,
-                  onClick: () -> Unit,
-                  onLongClick: () -> Unit
-              ): LinearLayout {
-                  return LinearLayout(activity).apply {
-                      orientation = LinearLayout.HORIZONTAL
-                      gravity = Gravity.CENTER_VERTICAL
-                      setPadding(dp(12), dp(10), dp(12), dp(10))
-                      background = createRoundedBg(Color.parseColor("#263042"), dp(10))
-
-                      val iconView = TextView(activity).apply {
-                          text = icon
-                          textSize = 20f
-                          layoutParams = LinearLayout.LayoutParams(dp(30), ViewGroup.LayoutParams.WRAP_CONTENT)
-                      }
-
-                      val textCol = LinearLayout(activity).apply {
-                          orientation = LinearLayout.VERTICAL
-                          layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-                      }
-                      val titleView = TextView(activity).apply {
-                          text = title
-                          setTextColor(Color.WHITE)
-                          textSize = 13f
-                          typeface = Typeface.DEFAULT_BOLD
-                      }
-                      textCol.addView(titleView)
-                      textCol.addView(subtitleView)
-
-                      addView(iconView)
-                      addView(textCol)
-
-                      setOnClickListener { onClick() }
-                      setOnLongClickListener {
-                          onLongClick()
-                          true
-                      }
-                  }
-              }
-
-              fun toggleVisibility() {
-                  if (panelView.visibility == View.VISIBLE) hide() else show()
-              }
-
-              fun show() {
-                  refreshStates()
-                  panelView.visibility = View.VISIBLE
-                  panelView.bringToFront()
-              }
-
-              fun hide() {
-                  panelView.visibility = View.GONE
-              }
-
-              fun refreshStates() {
-                  val wifiEnabled = isWifiEnabled()
-                  wifiTile.background = createRoundedBg(
-                      if (wifiEnabled) Color.parseColor("#0078D4") else Color.parseColor("#263042"),
-                      dp(10)
-                  )
-                  wifiStatusLabel.text = if (wifiEnabled) "פעיל" else "כבוי"
-
-                  val btEnabled = isBluetoothEnabled()
-                  btTile.background = createRoundedBg(
-                      if (btEnabled) Color.parseColor("#0078D4") else Color.parseColor("#263042"),
-                      dp(10)
-                  )
-                  btStatusLabel.text = if (btEnabled) "פעיל" else "כבוי"
-
-                  val currentBrightness = Settings.System.getInt(
-                      activity.contentResolver,
-                      Settings.System.SCREEN_BRIGHTNESS,
-                      128
-                  ).coerceIn(1, 255)
-                  brightnessSeekBar.progress = currentBrightness
-                  val pct = ((currentBrightness / 255.0) * 100).toInt().coerceIn(1, 100)
-                  brightnessPercentLabel.text = "$pct%"
-
-                  val canWriteSystem = Settings.System.canWrite(activity) || shizukuController.isReady
-                  writeSettingsHintBtn.visibility = if (canWriteSystem) View.GONE else View.VISIBLE
-              }
-
-              fun isWifiEnabled(): Boolean {
-                  return try {
-                      val wm = activity.applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
-                      wm?.isWifiEnabled == true
-                  } catch (_: Exception) {
-                      false
-                  }
-              }
-
-              fun isBluetoothEnabled(): Boolean {
-                  return try {
-                      val bm = activity.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager
-                      bm?.adapter?.isEnabled == true
-                  } catch (_: SecurityException) {
-                      false
-                  } catch (_: Exception) {
-                      false
-                  }
-              }
-
-              private fun toggleWifi() {
-                  val currentlyEnabled = isWifiEnabled()
-                  if (shizukuController.isReady) {
-                      Thread {
-                          val cmd = if (currentlyEnabled) "svc wifi disable" else "svc wifi enable"
-                          shizukuController.runShellCommand(cmd)
-                          handler.postDelayed({ refreshStates() }, 700)
-                      }.start()
-                      return
-                  }
-
-                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                      try {
-                          activity.startActivity(Intent(Settings.Panel.ACTION_WIFI))
-                      } catch (_: Exception) {
-                          activity.startActivity(Intent(Settings.ACTION_WIFI_SETTINGS))
-                      }
-                  } else {
-                      try {
-                          val wm = activity.applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
-                          @Suppress("DEPRECATION")
-                          wm?.isWifiEnabled = !currentlyEnabled
-                          handler.postDelayed({ refreshStates() }, 600)
-                      } catch (_: Exception) {
-                          activity.startActivity(Intent(Settings.ACTION_WIFI_SETTINGS))
-                      }
-                  }
-              }
-
-              private fun toggleBluetooth() {
-                  val currentlyEnabled = isBluetoothEnabled()
-                  if (shizukuController.isReady) {
-                      Thread {
-                          val cmd = if (currentlyEnabled) "svc bluetooth disable" else "svc bluetooth enable"
-                          shizukuController.runShellCommand(cmd)
-                          handler.postDelayed({ refreshStates() }, 700)
-                      }.start()
-                      return
-                  }
-
-                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
-                      ContextCompat.checkSelfPermission(activity, Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED
-                  ) {
-                      ActivityCompat.requestPermissions(activity, arrayOf(Manifest.permission.BLUETOOTH_CONNECT), 5003)
-                      return
-                  }
-
-                  try {
-                      activity.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
-                  } catch (_: Exception) {
-                  }
-              }
-
-              private fun applyScreenBrightness(value0To255: Int) {
-                  val lp = activity.window.attributes
-                  lp.screenBrightness = value0To255 / 255f
-                  activity.window.attributes = lp
-
-                  if (Settings.System.canWrite(activity)) {
-                      try {
-                          Settings.System.putInt(
-                              activity.contentResolver,
-                              Settings.System.SCREEN_BRIGHTNESS_MODE,
-                              Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL
-                          )
-                          Settings.System.putInt(
-                              activity.contentResolver,
-                              Settings.System.SCREEN_BRIGHTNESS,
-                              value0To255
-                          )
-                      } catch (_: Exception) {
-                      }
-                  } else if (shizukuController.isReady) {
-                      Thread {
-                          shizukuController.runShellCommand(
-                              "settings put system screen_brightness_mode 0 && settings put system screen_brightness $value0To255"
-                          )
-                      }.start()
-                  }
-              }
-
-              private fun createRoundedBg(fillColor: Int, radiusPx: Int, strokeColor: Int? = null): GradientDrawable {
-                  return GradientDrawable().apply {
-                      setColor(fillColor)
-                      cornerRadius = radiusPx.toFloat()
-                      if (strokeColor != null) setStroke(dp(1), strokeColor)
-                  }
-              }
-
-              private fun dp(value: Int): Int = (value * activity.resources.displayMetrics.density).toInt()
-          }
           EOF
 
           cat << 'EOF' > app/src/main/java/com/example/windesktop/MainActivity.kt
           package com.example.windesktop
 
-          import android.annotation.SuppressLint
           import android.app.ActivityOptions
-          import android.app.AppOpsManager
-          import android.app.usage.UsageStatsManager
-          import android.content.*
-          import android.graphics.Bitmap
-          import android.graphics.BitmapFactory
+          import android.content.Intent
           import android.graphics.Color
           import android.graphics.Rect
           import android.graphics.Typeface
           import android.graphics.drawable.Drawable
           import android.graphics.drawable.GradientDrawable
-          import android.net.Uri
-          import android.os.*
-          import android.provider.Settings
+          import android.os.Build
+          import android.os.Bundle
+          import android.os.Handler
+          import android.os.Looper
           import android.text.Editable
           import android.text.TextUtils
           import android.text.TextWatcher
@@ -2269,224 +147,78 @@ jobs:
           import android.view.View
           import android.view.ViewGroup
           import android.widget.*
-          import androidx.activity.result.contract.ActivityResultContracts
-          import androidx.appcompat.app.AlertDialog
           import androidx.appcompat.app.AppCompatActivity
-          import androidx.core.content.ContextCompat
-          import androidx.core.content.FileProvider
-          import org.lsposed.hiddenapibypass.HiddenApiBypass
-          import java.io.File
-          import java.io.FileOutputStream
           import java.text.SimpleDateFormat
           import java.util.*
 
           data class AppEntry(
               val label: String,
               val packageName: String,
-              val activityName: String,
-              val icon: Drawable,
-              val builtInType: BuiltInAppType = BuiltInAppType.NONE
+              val icon: Drawable
           )
 
-          enum class BuiltInAppType {
-              NONE,
-              FILE_EXPLORER,
-              NOTEPAD,
-              CALCULATOR
-          }
-
           class MainActivity : AppCompatActivity() {
-
-              private lateinit var prefs: SharedPreferences
-              private lateinit var shizukuController: ShizukuWindowController
-              private lateinit var fileExplorer: FloatingFileExplorer
-              private lateinit var notepadWindow: FloatingNotepad
-              private lateinit var calculatorWindow: FloatingCalculator
-              private lateinit var actionCenterPanel: ActionCenterPanel
 
               private var allApps: List<AppEntry> = emptyList()
               private var filteredApps: List<AppEntry> = emptyList()
 
-              private lateinit var rootContainer: RelativeLayout
-              private lateinit var wallpaperImageView: ImageView
-              private lateinit var desktopGrid: GridView
               private lateinit var startMenuPanel: LinearLayout
               private lateinit var startSearchInput: EditText
               private lateinit var startAppsGrid: GridView
-              private lateinit var pinnedBarContainer: LinearLayout
-              private lateinit var runningAppsContainer: LinearLayout
-              private lateinit var explorerTaskbarChip: TextView
-              private lateinit var notepadTaskbarChip: TextView
-              private lateinit var calculatorTaskbarChip: TextView
-              private lateinit var shizukuBadge: TextView
-              private lateinit var trayConnectivityText: TextView
-              private lateinit var batteryText: TextView
               private lateinit var clockText: TextView
 
-              private var cascadeOffset = 0
-              private var batteryReceiverRegistered = false
               private val uiHandler = Handler(Looper.getMainLooper())
-
-              private val pickWallpaperLauncher =
-                  registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
-                      if (uri != null) {
-                          saveAndApplyWallpaper(uri)
-                      }
-                  }
-
-              private val taskbarRefreshRunnable = object : Runnable {
+              private val clockRunnable = object : Runnable {
                   override fun run() {
                       updateClock()
-                      updateTrayConnectivityIndicators()
-                      refreshRunningAppsOnTaskbar()
-                      uiHandler.postDelayed(this, 3000)
-                  }
-              }
-
-              private val batteryReceiver = object : BroadcastReceiver() {
-                  override fun onReceive(context: Context?, intent: Intent?) {
-                      if (!::batteryText.isInitialized) return
-                      val level = intent?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
-                      val scale = intent?.getIntExtra(BatteryManager.EXTRA_SCALE, -1) ?: -1
-                      if (level >= 0 && scale > 0) {
-                          val pct = (level * 100) / scale
-                          batteryText.text = "🔋 $pct%"
-                      }
+                      uiHandler.postDelayed(this, 5000)
                   }
               }
 
               override fun onCreate(savedInstanceState: Bundle?) {
                   super.onCreate(savedInstanceState)
-
-                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                      try {
-                          HiddenApiBypass.addHiddenApiExemptions("")
-                      } catch (_: Throwable) {
-                      }
-                  }
-
-                  prefs = getSharedPreferences("win_desktop_prefs", Context.MODE_PRIVATE)
-
-                  shizukuController = ShizukuWindowController { connected ->
-                      runOnUiThread {
-                          updateShizukuBadge(connected)
-                          if (::actionCenterPanel.isInitialized && actionCenterPanel.panelView.visibility == View.VISIBLE) {
-                              actionCenterPanel.refreshStates()
-                          }
-                      }
-                  }
-
-                  loadInstalledApps()
-                  initDefaultPinsIfNeeded()
-                  buildDesktopLayout()
-                  loadSavedWallpaperIfExists()
-
-                  shizukuController.register()
-
                   try {
-                      ContextCompat.registerReceiver(
-                          this,
-                          batteryReceiver,
-                          IntentFilter(Intent.ACTION_BATTERY_CHANGED),
-                          ContextCompat.RECEIVER_EXPORTED
-                      )
-                      batteryReceiverRegistered = true
-                  } catch (_: Throwable) {
+                      loadInstalledApps()
+                      buildUI()
+                      uiHandler.post(clockRunnable)
+                  } catch (e: Throwable) {
+                      val errView = TextView(this).apply {
+                          text = "שגיאת אתחול:\n${e.javaClass.simpleName}: ${e.message}"
+                          setTextColor(Color.WHITE)
+                          setBackgroundColor(Color.parseColor("#7F1D1D"))
+                          setPadding(32, 48, 32, 48)
+                          textSize = 14f
+                      }
+                      setContentView(errView)
                   }
-
-                  uiHandler.post(taskbarRefreshRunnable)
-              }
-
-              override fun onResume() {
-                  super.onResume()
-                  if (::fileExplorer.isInitialized && fileExplorer.windowView.visibility == View.VISIBLE) {
-                      fileExplorer.checkPermissionAndRefresh()
-                  }
-                  if (::actionCenterPanel.isInitialized && actionCenterPanel.panelView.visibility == View.VISIBLE) {
-                      actionCenterPanel.refreshStates()
-                  }
-                  updateTrayConnectivityIndicators()
               }
 
               override fun onDestroy() {
                   super.onDestroy()
-                  shizukuController.unregister()
-                  if (batteryReceiverRegistered) {
-                      try {
-                          unregisterReceiver(batteryReceiver)
-                      } catch (_: Throwable) {
-                      }
-                  }
-                  uiHandler.removeCallbacks(taskbarRefreshRunnable)
-              }
-
-              @Deprecated("Deprecated in Java")
-              override fun onBackPressed() {
-                  when {
-                      actionCenterPanel.panelView.visibility == View.VISIBLE -> actionCenterPanel.hide()
-                      startMenuPanel.visibility == View.VISIBLE -> toggleStartMenu(false)
-                      calculatorWindow.windowView.visibility == View.VISIBLE -> calculatorWindow.minimize()
-                      notepadWindow.windowView.visibility == View.VISIBLE -> notepadWindow.minimize()
-                      fileExplorer.windowView.visibility == View.VISIBLE -> fileExplorer.minimize()
-                  }
+                  uiHandler.removeCallbacks(clockRunnable)
               }
 
               private fun loadInstalledApps() {
                   val mainIntent = Intent(Intent.ACTION_MAIN, null).apply {
                       addCategory(Intent.CATEGORY_LAUNCHER)
                   }
-                  val resolveList = packageManager.queryIntentActivities(mainIntent, 0)
-                  allApps = resolveList
+                  val list = packageManager.queryIntentActivities(mainIntent, 0)
+                  allApps = list
                       .filter { it.activityInfo.packageName != packageName }
                       .map {
                           AppEntry(
                               label = it.loadLabel(packageManager).toString(),
                               packageName = it.activityInfo.packageName,
-                              activityName = it.activityInfo.name,
                               icon = it.loadIcon(packageManager)
                           )
                       }
                       .distinctBy { it.packageName }
                       .sortedBy { it.label.lowercase(Locale.getDefault()) }
-
                   filteredApps = allApps
               }
 
-              private fun initDefaultPinsIfNeeded() {
-                  if (prefs.getBoolean("initialized_defaults", false)) return
-
-                  val candidatePackages = listOf(
-                      "com.android.chrome",
-                      "org.mozilla.firefox",
-                      "com.microsoft.office.word",
-                      "com.collabora.libreoffice",
-                      "com.google.android.apps.docs",
-                      "com.android.settings"
-                  )
-
-                  val defaultDesktop = mutableSetOf<String>()
-                  val defaultTaskbar = mutableSetOf<String>()
-
-                  for (pkg in candidatePackages) {
-                      if (allApps.any { it.packageName == pkg }) {
-                          defaultDesktop.add(pkg)
-                          if (defaultTaskbar.size < 4) defaultTaskbar.add(pkg)
-                      }
-                  }
-
-                  if (defaultDesktop.isEmpty()) {
-                      allApps.take(5).forEach { defaultDesktop.add(it.packageName) }
-                  }
-
-                  prefs.edit()
-                      .putStringSet("desktop_pins", defaultDesktop)
-                      .putStringSet("taskbar_pins", defaultTaskbar)
-                      .putBoolean("initialized_defaults", true)
-                      .apply()
-              }
-
-              private fun buildDesktopLayout() {
-                  rootContainer = RelativeLayout(this).apply {
+              private fun buildUI() {
+                  val root = RelativeLayout(this).apply {
                       background = GradientDrawable(
                           GradientDrawable.Orientation.TL_BR,
                           intArrayOf(
@@ -2496,26 +228,13 @@ jobs:
                           )
                       )
                       setOnClickListener {
-                          if (startMenuPanel.visibility == View.VISIBLE) toggleStartMenu(false)
-                          if (actionCenterPanel.panelView.visibility == View.VISIBLE) actionCenterPanel.hide()
-                      }
-                      setOnLongClickListener {
-                          showDesktopContextMenu()
-                          true
+                          if (startMenuPanel.visibility == View.VISIBLE) {
+                              startMenuPanel.visibility = View.GONE
+                          }
                       }
                   }
 
-                  wallpaperImageView = ImageView(this).apply {
-                      scaleType = ImageView.ScaleType.CENTER_CROP
-                      visibility = View.GONE
-                      layoutParams = RelativeLayout.LayoutParams(
-                          ViewGroup.LayoutParams.MATCH_PARENT,
-                          ViewGroup.LayoutParams.MATCH_PARENT
-                      )
-                  }
-                  rootContainer.addView(wallpaperImageView)
-
-                  val taskbarId = 2001
+                  val taskbarId = 3001
                   val taskbar = LinearLayout(this).apply {
                       id = taskbarId
                       orientation = LinearLayout.HORIZONTAL
@@ -2529,96 +248,31 @@ jobs:
                       setTextColor(Color.WHITE)
                       textSize = 14f
                       typeface = Typeface.DEFAULT_BOLD
-                      gravity = Gravity.CENTER
                       setPadding(dp(14), dp(8), dp(14), dp(8))
-                      background = createRoundedBg(Color.parseColor("#0078D4"), dp(8))
+                      background = GradientDrawable().apply {
+                          setColor(Color.parseColor("#0078D4"))
+                          cornerRadius = dp(8).toFloat()
+                      }
                       setOnClickListener {
-                          actionCenterPanel.hide()
-                          toggleStartMenu(startMenuPanel.visibility != View.VISIBLE)
+                          val nextVis = if (startMenuPanel.visibility == View.VISIBLE) View.GONE else View.VISIBLE
+                          startMenuPanel.visibility = nextVis
+                          if (nextVis == View.VISIBLE) {
+                              startSearchInput.setText("")
+                              filteredApps = allApps
+                              (startAppsGrid.adapter as? AppGridAdapter)?.updateList(filteredApps)
+                              startMenuPanel.bringToFront()
+                          }
                       }
                   }
                   taskbar.addView(startBtn)
 
-                  explorerTaskbarChip = createTaskbarToolChip("📁 קבצים") {
-                      toggleStartMenu(false)
-                      actionCenterPanel.hide()
-                      fileExplorer.toggleVisibility()
-                  }
-                  taskbar.addView(explorerTaskbarChip)
-
-                  notepadTaskbarChip = createTaskbarToolChip("📝 פנקס") {
-                      toggleStartMenu(false)
-                      actionCenterPanel.hide()
-                      notepadWindow.toggleVisibility()
-                  }
-                  taskbar.addView(notepadTaskbarChip)
-
-                  calculatorTaskbarChip = createTaskbarToolChip("🧮 מחשבון") {
-                      toggleStartMenu(false)
-                      actionCenterPanel.hide()
-                      calculatorWindow.toggleVisibility()
-                  }
-                  taskbar.addView(calculatorTaskbarChip)
-
-                  taskbar.addView(createDivider())
-
-                  pinnedBarContainer = LinearLayout(this).apply {
-                      orientation = LinearLayout.HORIZONTAL
-                      gravity = Gravity.CENTER_VERTICAL
-                  }
-                  taskbar.addView(pinnedBarContainer)
-
-                  taskbar.addView(createDivider())
-
-                  val runningScroll = HorizontalScrollView(this).apply {
-                      isHorizontalScrollBarEnabled = false
-                      layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f)
-                  }
-                  runningAppsContainer = LinearLayout(this).apply {
-                      orientation = LinearLayout.HORIZONTAL
-                      gravity = Gravity.CENTER_VERTICAL
-                  }
-                  runningScroll.addView(runningAppsContainer)
-                  taskbar.addView(runningScroll)
-
-                  shizukuBadge = TextView(this).apply {
-                      textSize = 11f
-                      setPadding(dp(8), dp(4), dp(8), dp(4))
-                      layoutParams = LinearLayout.LayoutParams(
-                          ViewGroup.LayoutParams.WRAP_CONTENT,
-                          ViewGroup.LayoutParams.WRAP_CONTENT
-                      ).apply {
-                          marginEnd = dp(6)
-                      }
-                      setOnClickListener { handleShizukuBadgeClick() }
-                  }
-                  updateShizukuBadge(shizukuController.isReady)
-                  taskbar.addView(shizukuBadge)
-
-                  val systemTrayBtn = LinearLayout(this).apply {
-                      orientation = LinearLayout.HORIZONTAL
-                      gravity = Gravity.CENTER_VERTICAL
-                      setPadding(dp(8), dp(4), dp(8), dp(4))
-                      background = createRoundedBg(Color.parseColor("#222B3B"), dp(8))
-                      setOnClickListener {
-                          toggleStartMenu(false)
-                          actionCenterPanel.toggleVisibility()
-                      }
-                  }
-
-                  trayConnectivityText = TextView(this).apply {
-                      text = "📶 🔵"
-                      setTextColor(Color.WHITE)
+                  val infoText = TextView(this).apply {
+                      text = "  WinDesktop עובד"
+                      setTextColor(Color.parseColor("#A7F3D0"))
                       textSize = 12f
-                      setPadding(0, 0, dp(6), 0)
+                      layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
                   }
-
-                  batteryText = TextView(this).apply {
-                      text = "🔋 --%"
-                      setTextColor(Color.parseColor("#E0E0E0"))
-                      textSize = 12f
-                      setPadding(0, 0, dp(8), 0)
-                  }
+                  taskbar.addView(infoText)
 
                   clockText = TextView(this).apply {
                       setTextColor(Color.WHITE)
@@ -2626,11 +280,7 @@ jobs:
                       gravity = Gravity.END
                   }
                   updateClock()
-
-                  systemTrayBtn.addView(trayConnectivityText)
-                  systemTrayBtn.addView(batteryText)
-                  systemTrayBtn.addView(clockText)
-                  taskbar.addView(systemTrayBtn)
+                  taskbar.addView(clockText)
 
                   val taskbarParams = RelativeLayout.LayoutParams(
                       ViewGroup.LayoutParams.MATCH_PARENT,
@@ -2638,184 +288,55 @@ jobs:
                   ).apply {
                       addRule(RelativeLayout.ALIGN_PARENT_BOTTOM)
                   }
-                  rootContainer.addView(taskbar, taskbarParams)
+                  root.addView(taskbar, taskbarParams)
 
-                  val screenWidth = resources.displayMetrics.widthPixels
-                  val cols = if (screenWidth > dp(700)) 7 else 4
-
-                  desktopGrid = GridView(this).apply {
-                      numColumns = cols
+                  val desktopGrid = GridView(this).apply {
+                      numColumns = 4
                       verticalSpacing = dp(16)
                       horizontalSpacing = dp(12)
                       setPadding(dp(16), dp(20), dp(16), dp(16))
+                      adapter = AppGridAdapter(allApps.take(12))
+                      setOnItemClickListener { _, _, pos, _ ->
+                          launchApp(allApps[pos])
+                      }
                   }
-                  val desktopParams = RelativeLayout.LayoutParams(
-                      ViewGroup.LayoutParams.MATCH_PARENT,
-                      ViewGroup.LayoutParams.MATCH_PARENT
-                  ).apply {
-                      addRule(RelativeLayout.ABOVE, taskbarId)
-                  }
-                  rootContainer.addView(desktopGrid, desktopParams)
-
-                  fileExplorer = FloatingFileExplorer(
-                      activity = this,
-                      onOpenFileRequested = { file, mime -> handleFileOpenFromExplorer(file, mime) },
-                      onVisibilityChanged = { visible ->
-                          explorerTaskbarChip.background = createRoundedBg(
-                              if (visible) Color.parseColor("#0078D4") else Color.parseColor("#263042"),
-                              dp(7)
-                          )
-                      }
-                  )
-                  rootContainer.addView(fileExplorer.windowView)
-
-                  notepadWindow = FloatingNotepad(
-                      activity = this,
-                      onRequestOpenExplorerInDocs = {
-                          fileExplorer.open()
-                          val docsDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS)
-                          if (docsDir.exists()) fileExplorer.navigateTo(docsDir)
-                      },
-                      onVisibilityChanged = { visible ->
-                          notepadTaskbarChip.background = createRoundedBg(
-                              if (visible) Color.parseColor("#0078D4") else Color.parseColor("#263042"),
-                              dp(7)
-                          )
-                      }
-                  )
-                  rootContainer.addView(notepadWindow.windowView)
-
-                  calculatorWindow = FloatingCalculator(
-                      activity = this,
-                      onVisibilityChanged = { visible ->
-                          calculatorTaskbarChip.background = createRoundedBg(
-                              if (visible) Color.parseColor("#0078D4") else Color.parseColor("#263042"),
-                              dp(7)
-                          )
-                      }
-                  )
-                  rootContainer.addView(calculatorWindow.windowView)
-
-                  actionCenterPanel = ActionCenterPanel(
-                      activity = this,
-                      shizukuController = shizukuController,
-                      onOpenSystemSettingsClicked = { openDeveloperOrUsageSettings() }
-                  )
-                  rootContainer.addView(actionCenterPanel.panelView)
-
-                  buildStartMenu(taskbarId)
-
-                  refreshDesktopGrid()
-                  refreshTaskbarPins()
-                  updateTrayConnectivityIndicators()
-                  setContentView(rootContainer)
-              }
-
-              private fun createTaskbarToolChip(label: String, onClick: () -> Unit): TextView {
-                  return TextView(this).apply {
-                      text = label
-                      setTextColor(Color.WHITE)
-                      textSize = 12f
-                      setPadding(dp(9), dp(7), dp(9), dp(7))
-                      background = createRoundedBg(Color.parseColor("#263042"), dp(7))
-                      layoutParams = LinearLayout.LayoutParams(
-                          ViewGroup.LayoutParams.WRAP_CONTENT,
-                          ViewGroup.LayoutParams.WRAP_CONTENT
+                  root.addView(
+                      desktopGrid,
+                      RelativeLayout.LayoutParams(
+                          ViewGroup.LayoutParams.MATCH_PARENT,
+                          ViewGroup.LayoutParams.MATCH_PARENT
                       ).apply {
-                          marginStart = dp(6)
+                          addRule(RelativeLayout.ABOVE, taskbarId)
                       }
-                      setOnClickListener { onClick() }
-                  }
-              }
+                  )
 
-              private fun updateTrayConnectivityIndicators() {
-                  if (!::actionCenterPanel.isInitialized || !::trayConnectivityText.isInitialized) return
-                  val wifiIcon = if (actionCenterPanel.isWifiEnabled()) "📶" else "📵"
-                  val btIcon = if (actionCenterPanel.isBluetoothEnabled()) "🔵" else "⚪"
-                  trayConnectivityText.text = "$wifiIcon $btIcon"
-              }
-
-              private fun buildStartMenu(taskbarId: Int) {
                   startMenuPanel = LinearLayout(this).apply {
                       orientation = LinearLayout.VERTICAL
                       visibility = View.GONE
-                      elevation = dp(26).toFloat()
-                      setPadding(dp(16), dp(16), dp(16), dp(16))
-                      background = createRoundedBg(Color.parseColor("#F21C222E"), dp(14), Color.parseColor("#44FFFFFF"))
+                      elevation = dp(24).toFloat()
+                      setPadding(dp(14), dp(14), dp(14), dp(14))
+                      background = GradientDrawable().apply {
+                          setColor(Color.parseColor("#F51C222E"))
+                          cornerRadius = dp(12).toFloat()
+                      }
                       isClickable = true
                   }
 
-                  val headerRow = LinearLayout(this).apply {
-                      orientation = LinearLayout.HORIZONTAL
-                      gravity = Gravity.CENTER_VERTICAL
-                  }
-                  val titleTxt = TextView(this).apply {
-                      text = "כל האפליקציות"
-                      setTextColor(Color.WHITE)
-                      textSize = 14f
-                      typeface = Typeface.DEFAULT_BOLD
-                      layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-                  }
-
-                  val wallpaperBtn = TextView(this).apply {
-                      text = "🖼️ רקע"
-                      setTextColor(Color.parseColor("#A7F3D0"))
-                      textSize = 12f
-                      setPadding(dp(10), dp(6), dp(10), dp(6))
-                      background = createRoundedBg(Color.parseColor("#1E3A3A"), dp(6))
-                      layoutParams = LinearLayout.LayoutParams(
-                          ViewGroup.LayoutParams.WRAP_CONTENT,
-                          ViewGroup.LayoutParams.WRAP_CONTENT
-                      ).apply {
-                          marginEnd = dp(6)
-                      }
-                      setOnClickListener {
-                          toggleStartMenu(false)
-                          pickWallpaperLauncher.launch("image/*")
-                      }
-                  }
-
-                  val devSettingsBtn = TextView(this).apply {
-                      text = "⚙️ מערכת"
-                      setTextColor(Color.parseColor("#7CC4FA"))
-                      textSize = 12f
-                      setPadding(dp(10), dp(6), dp(10), dp(6))
-                      background = createRoundedBg(Color.parseColor("#2A3548"), dp(6))
-                      setOnClickListener { openDeveloperOrUsageSettings() }
-                  }
-
-                  headerRow.addView(titleTxt)
-                  headerRow.addView(wallpaperBtn)
-                  headerRow.addView(devSettingsBtn)
-                  startMenuPanel.addView(headerRow)
-
                   startSearchInput = EditText(this).apply {
-                      hint = "🔍 הקלד שם אפליקציה לחיפוש..."
+                      hint = "חפש אפליקציה..."
                       setHintTextColor(Color.parseColor("#9AA5B1"))
                       setTextColor(Color.WHITE)
                       textSize = 14f
                       setSingleLine(true)
-                      setPadding(dp(14), dp(10), dp(14), dp(10))
-                      background = createRoundedBg(Color.parseColor("#2B3240"), dp(8))
-                      layoutParams = LinearLayout.LayoutParams(
-                          ViewGroup.LayoutParams.MATCH_PARENT,
-                          ViewGroup.LayoutParams.WRAP_CONTENT
-                      ).apply {
-                          topMargin = dp(10)
-                          bottomMargin = dp(12)
-                      }
+                      setPadding(dp(12), dp(8), dp(12), dp(8))
+                      setBackgroundColor(Color.parseColor("#2B3240"))
                   }
                   startSearchInput.addTextChangedListener(object : TextWatcher {
                       override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
                       override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                          val query = s?.toString()?.trim()?.lowercase(Locale.getDefault()) ?: ""
-                          filteredApps = if (query.isEmpty()) {
-                              allApps
-                          } else {
-                              allApps.filter {
-                                  it.label.lowercase(Locale.getDefault()).contains(query) ||
-                                          it.packageName.lowercase(Locale.getDefault()).contains(query)
-                              }
+                          val q = s?.toString()?.trim()?.lowercase(Locale.getDefault()) ?: ""
+                          filteredApps = if (q.isEmpty()) allApps else allApps.filter {
+                              it.label.lowercase(Locale.getDefault()).contains(q)
                           }
                           (startAppsGrid.adapter as? AppGridAdapter)?.updateList(filteredApps)
                       }
@@ -2823,143 +344,46 @@ jobs:
                   })
                   startMenuPanel.addView(startSearchInput)
 
-                  val screenWidth = resources.displayMetrics.widthPixels
-                  val menuWidth = minOf(dp(560), (screenWidth * 0.92).toInt())
-                  val startCols = if (menuWidth > dp(450)) 5 else 4
-
                   startAppsGrid = GridView(this).apply {
-                      numColumns = startCols
-                      verticalSpacing = dp(12)
+                      numColumns = 4
+                      verticalSpacing = dp(10)
                       horizontalSpacing = dp(8)
                       adapter = AppGridAdapter(filteredApps)
-                      setOnItemClickListener { _, _, position, _ ->
-                          val app = filteredApps[position]
-                          toggleStartMenu(false)
-                          launchAppInFloatingWindow(app, WindowPreset.DEFAULT)
-                      }
-                      setOnItemLongClickListener { _, _, position, _ ->
-                          showAppOptionsDialog(filteredApps[position])
-                          true
+                      setOnItemClickListener { _, _, pos, _ ->
+                          startMenuPanel.visibility = View.GONE
+                          launchApp(filteredApps[pos])
                       }
                   }
                   startMenuPanel.addView(
                       startAppsGrid,
-                      LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(340))
+                      LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(320))
                   )
 
-                  val menuParams = RelativeLayout.LayoutParams(
-                      menuWidth,
-                      ViewGroup.LayoutParams.WRAP_CONTENT
-                  ).apply {
-                      addRule(RelativeLayout.ABOVE, taskbarId)
-                      addRule(RelativeLayout.ALIGN_PARENT_LEFT)
-                      leftMargin = dp(12)
-                      bottomMargin = dp(8)
-                  }
-                  rootContainer.addView(startMenuPanel, menuParams)
-              }
-
-              private fun showDesktopContextMenu() {
-                  val options = arrayOf(
-                      "📝 מסמך טקסט חדש (פנקס רשימות)",
-                      "🧮 פתח מחשבון צף",
-                      "📁 פתח סייר קבצים (המחשב שלי)",
-                      "🎛️ פתח מרכז בקרה מהיר",
-                      "🖼️ בחר תמונת רקע מהגלריה",
-                      "🎨 אפס רקע לברירת מחדל"
+                  root.addView(
+                      startMenuPanel,
+                      RelativeLayout.LayoutParams(
+                          ViewGroup.LayoutParams.MATCH_PARENT,
+                          ViewGroup.LayoutParams.WRAP_CONTENT
+                      ).apply {
+                          addRule(RelativeLayout.ABOVE, taskbarId)
+                          leftMargin = dp(10)
+                          rightMargin = dp(10)
+                          bottomMargin = dp(6)
+                      }
                   )
-                  AlertDialog.Builder(this)
-                      .setTitle("אפשרויות שולחן עבודה")
-                      .setItems(options) { _, which ->
-                          when (which) {
-                              0 -> notepadWindow.openNewOrBringToFront()
-                              1 -> calculatorWindow.open()
-                              2 -> fileExplorer.open()
-                              3 -> actionCenterPanel.show()
-                              4 -> pickWallpaperLauncher.launch("image/*")
-                              5 -> resetWallpaperToDefault()
-                          }
-                      }
-                      .show()
+
+                  setContentView(root)
               }
 
-              private fun saveAndApplyWallpaper(sourceUri: Uri) {
+              private fun launchApp(app: AppEntry) {
                   try {
-                      val destFile = File(filesDir, "desktop_wallpaper.jpg")
-                      contentResolver.openInputStream(sourceUri)?.use { input ->
-                          FileOutputStream(destFile).use { output ->
-                              input.copyTo(output)
-                          }
-                      }
-                      loadSavedWallpaperIfExists()
-                      Toast.makeText(this, "תמונת הרקע עודכנה!", Toast.LENGTH_SHORT).show()
-                  } catch (e: Exception) {
-                      Toast.makeText(this, "שגיאה בטעינת התמונה: ${e.message}", Toast.LENGTH_SHORT).show()
-                  }
-              }
-
-              private fun loadSavedWallpaperIfExists() {
-                  val wallpaperFile = File(filesDir, "desktop_wallpaper.jpg")
-                  if (!wallpaperFile.exists()) {
-                      wallpaperImageView.visibility = View.GONE
-                      return
-                  }
-                  val bmp = decodeSampledBitmap(wallpaperFile.absolutePath, 2560, 1600)
-                  if (bmp != null) {
-                      wallpaperImageView.setImageBitmap(bmp)
-                      wallpaperImageView.visibility = View.VISIBLE
-                  }
-              }
-
-              private fun resetWallpaperToDefault() {
-                  val wallpaperFile = File(filesDir, "desktop_wallpaper.jpg")
-                  if (wallpaperFile.exists()) wallpaperFile.delete()
-                  wallpaperImageView.setImageDrawable(null)
-                  wallpaperImageView.visibility = View.GONE
-                  Toast.makeText(this, "הרקע אופס לברירת מחדל", Toast.LENGTH_SHORT).show()
-              }
-
-              private fun decodeSampledBitmap(path: String, reqWidth: Int, reqHeight: Int): Bitmap? {
-                  val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                  BitmapFactory.decodeFile(path, options)
-                  var inSampleSize = 1
-                  if (options.outHeight > reqHeight || options.outWidth > reqWidth) {
-                      val halfHeight = options.outHeight / 2
-                      val halfWidth = options.outWidth / 2
-                      while ((halfHeight / inSampleSize) >= reqHeight && (halfWidth / inSampleSize) >= reqWidth) {
-                          inSampleSize *= 2
-                      }
-                  }
-                  options.inSampleSize = inSampleSize
-                  options.inJustDecodeBounds = false
-                  return BitmapFactory.decodeFile(path, options)
-              }
-
-              @SuppressLint("PrivateApi")
-              private fun handleFileOpenFromExplorer(file: File, mimeType: String) {
-                  val ext = file.extension.lowercase(Locale.getDefault())
-                  val plainTextExtensions = setOf("txt", "md", "log", "csv", "json", "xml", "ini", "cfg")
-
-                  if (ext in plainTextExtensions) {
-                      notepadWindow.openFile(file)
-                      return
-                  }
-
-                  try {
-                      val uri = FileProvider.getUriForFile(this, "${packageName}.fileprovider", file)
-                      val intent = Intent(Intent.ACTION_VIEW).apply {
-                          setDataAndType(uri, mimeType)
-                          addFlags(
-                              Intent.FLAG_GRANT_READ_URI_PERMISSION or
-                                      Intent.FLAG_ACTIVITY_NEW_TASK or
-                                      Intent.FLAG_ACTIVITY_MULTIPLE_TASK
-                          )
-                      }
-
-                      val bounds = calculateBoundsForPreset(WindowPreset.DEFAULT)
+                      val intent = packageManager.getLaunchIntentForPackage(app.packageName) ?: return
+                      intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_MULTIPLE_TASK)
                       val options = ActivityOptions.makeBasic()
                       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                          options.launchBounds = bounds
+                          val w = resources.displayMetrics.widthPixels
+                          val h = resources.displayMetrics.heightPixels - dp(60)
+                          options.launchBounds = Rect(dp(20), dp(20), (w * 0.85).toInt(), (h * 0.82).toInt())
                       }
                       try {
                           val method = ActivityOptions::class.java.getMethod(
@@ -2967,241 +391,75 @@ jobs:
                               Int::class.javaPrimitiveType
                           )
                           method.invoke(options, 5)
-                      } catch (_: Exception) {
+                      } catch (_: Throwable) {
                       }
-
                       startActivity(intent, options.toBundle())
-                  } catch (e: Exception) {
-                      Toast.makeText(this, "לא נמצאה אפליקציה לפתיחת הקובץ (${file.extension})", Toast.LENGTH_SHORT).show()
+                  } catch (e: Throwable) {
+                      Toast.makeText(this, "שגיאה: ${e.message}", Toast.LENGTH_SHORT).show()
                   }
               }
 
-              private fun toggleStartMenu(show: Boolean) {
-                  if (show) {
-                      startSearchInput.setText("")
-                      filteredApps = allApps
-                      (startAppsGrid.adapter as? AppGridAdapter)?.updateList(filteredApps)
-                      startMenuPanel.visibility = View.VISIBLE
-                      startMenuPanel.bringToFront()
-                  } else {
-                      startMenuPanel.visibility = View.GONE
-                  }
+              private fun updateClock() {
+                  if (!::clockText.isInitialized) return
+                  clockText.text = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
               }
 
-              private fun showAppOptionsDialog(app: AppEntry) {
-                  when (app.builtInType) {
-                      BuiltInAppType.FILE_EXPLORER -> {
-                          fileExplorer.open()
-                          return
-                      }
-                      BuiltInAppType.NOTEPAD -> {
-                          notepadWindow.openNewOrBringToFront()
-                          return
-                      }
-                      BuiltInAppType.CALCULATOR -> {
-                          calculatorWindow.open()
-                          return
-                      }
-                      BuiltInAppType.NONE -> Unit
+              private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
+
+              inner class AppGridAdapter(private var items: List<AppEntry>) : BaseAdapter() {
+                  fun updateList(newItems: List<AppEntry>) {
+                      items = newItems
+                      notifyDataSetChanged()
                   }
 
-                  val desktopPins = prefs.getStringSet("desktop_pins", emptySet())?.toMutableSet() ?: mutableSetOf()
-                  val taskbarPins = prefs.getStringSet("taskbar_pins", emptySet())?.toMutableSet() ?: mutableSetOf()
+                  override fun getCount(): Int = items.size
+                  override fun getItem(position: Int): Any = items[position]
+                  override fun getItemId(position: Int): Long = position.toLong()
 
-                  val isOnDesktop = desktopPins.contains(app.packageName)
-                  val isOnTaskbar = taskbarPins.contains(app.packageName)
-
-                  val options = arrayOf(
-                      "🪟 פתח בחלון צף רגיל",
-                      "📱 פתח בחלון צר (גודל טלפון)",
-                      "⬅️ הצמד חלון לחצי שמאלי (Snap Left)",
-                      "➡️ הצמד חלון לחצי ימני (Snap Right)",
-                      "⬜ פתח במסך מלא",
-                      if (isOnDesktop) "❌ הסר משולחן העבודה" else "📌 הצמד לשולחן העבודה",
-                      if (isOnTaskbar) "❌ הסר משורת המשימות" else "📍 הצמד לשורת המשימות"
-                  )
-
-                  AlertDialog.Builder(this)
-                      .setTitle(app.label)
-                      .setItems(options) { _, which ->
-                          toggleStartMenu(false)
-                          when (which) {
-                              0 -> launchAppInFloatingWindow(app, WindowPreset.DEFAULT)
-                              1 -> launchAppInFloatingWindow(app, WindowPreset.PHONE_PORTRAIT)
-                              2 -> launchAppInFloatingWindow(app, WindowPreset.SNAP_LEFT)
-                              3 -> launchAppInFloatingWindow(app, WindowPreset.SNAP_RIGHT)
-                              4 -> launchAppFullscreen(app)
-                              5 -> {
-                                  if (isOnDesktop) desktopPins.remove(app.packageName) else desktopPins.add(app.packageName)
-                                  prefs.edit().putStringSet("desktop_pins", desktopPins).apply()
-                                  refreshDesktopGrid()
-                              }
-                              6 -> {
-                                  if (isOnTaskbar) taskbarPins.remove(app.packageName) else taskbarPins.add(app.packageName)
-                                  prefs.edit().putStringSet("taskbar_pins", taskbarPins).apply()
-                                  refreshTaskbarPins()
-                              }
-                          }
-                      }
-                      .show()
-              }
-
-              enum class WindowPreset {
-                  DEFAULT, PHONE_PORTRAIT, SNAP_LEFT, SNAP_RIGHT
-              }
-
-              private fun calculateBoundsForPreset(preset: WindowPreset): Rect {
-                  val screenW = resources.displayMetrics.widthPixels
-                  val usableH = resources.displayMetrics.heightPixels - dp(60)
-
-                  return when (preset) {
-                      WindowPreset.SNAP_LEFT -> Rect(0, 0, screenW / 2, usableH)
-                      WindowPreset.SNAP_RIGHT -> Rect(screenW / 2, 0, screenW, usableH)
-                      WindowPreset.PHONE_PORTRAIT -> {
-                          val w = minOf(dp(380), (screenW * 0.48).toInt())
-                          val h = (usableH * 0.85).toInt()
-                          val left = (screenW - w) / 2
-                          val top = (usableH - h) / 2
-                          Rect(left, top, left + w, top + h)
-                      }
-                      WindowPreset.DEFAULT -> {
-                          cascadeOffset = (cascadeOffset + dp(28)) % dp(140)
-                          val w = (screenW * 0.62).toInt()
-                          val h = (usableH * 0.78).toInt()
-                          val left = dp(30) + cascadeOffset
-                          val top = dp(20) + cascadeOffset
-                          Rect(left, top, minOf(left + w, screenW), minOf(top + h, usableH))
+                  override fun getView(position: Int, convertView: View?, parent: ViewGroup?): View {
+                      val item = items[position]
+                      return LinearLayout(this@MainActivity).apply {
+                          orientation = LinearLayout.VERTICAL
+                          gravity = Gravity.CENTER
+                          setPadding(dp(4), dp(6), dp(4), dp(6))
+                          addView(ImageView(this@MainActivity).apply {
+                              setImageDrawable(item.icon)
+                              layoutParams = LinearLayout.LayoutParams(dp(44), dp(44))
+                          })
+                          addView(TextView(this@MainActivity).apply {
+                              text = item.label
+                              setTextColor(Color.WHITE)
+                              textSize = 11f
+                              maxLines = 2
+                              ellipsize = TextUtils.TruncateAt.END
+                              gravity = Gravity.CENTER
+                              layoutParams = LinearLayout.LayoutParams(
+                                  ViewGroup.LayoutParams.MATCH_PARENT,
+                                  ViewGroup.LayoutParams.WRAP_CONTENT
+                              ).apply { topMargin = dp(4) }
+                          })
                       }
                   }
               }
+          }
+          EOF
 
-              @SuppressLint("PrivateApi")
-              private fun launchAppInFloatingWindow(app: AppEntry, preset: WindowPreset) {
-                  val bounds = calculateBoundsForPreset(preset)
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
 
-                  if (shizukuController.isReady) {
-                      shizukuController.launchAppWithBounds("${app.packageName}/${app.activityName}", bounds)
-                      uiHandler.postDelayed({ refreshRunningAppsOnTaskbar() }, 800)
-                      return
-                  }
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
 
-                  val intent = packageManager.getLaunchIntentForPackage(app.packageName) ?: return
-                  intent.addFlags(
-                      Intent.FLAG_ACTIVITY_NEW_TASK or
-                              Intent.FLAG_ACTIVITY_MULTIPLE_TASK or
-                              Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT
-                  )
+      - name: Build Debug APK
+        run: gradle assembleDebug
 
-                  val options = ActivityOptions.makeBasic()
-                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                      options.launchBounds = bounds
-                  }
-
-                  try {
-                      val method = ActivityOptions::class.java.getMethod(
-                          "setLaunchWindowingMode",
-                          Int::class.javaPrimitiveType
-                      )
-                      method.invoke(options, 5)
-                  } catch (_: Exception) {
-                  }
-
-                  try {
-                      startActivity(intent, options.toBundle())
-                      uiHandler.postDelayed({ refreshRunningAppsOnTaskbar() }, 800)
-                  } catch (e: Exception) {
-                      Toast.makeText(this, "שגיאה בפתיחת חלון: ${e.message}", Toast.LENGTH_SHORT).show()
-                  }
-              }
-
-              private fun launchAppFullscreen(app: AppEntry) {
-                  val intent = packageManager.getLaunchIntentForPackage(app.packageName) ?: return
-                  intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                  startActivity(intent)
-              }
-
-              private fun refreshDesktopGrid() {
-                  val folderIcon = ContextCompat.getDrawable(this, android.R.drawable.ic_menu_agenda)
-                      ?: ContextCompat.getDrawable(this, android.R.mipmap.sym_def_app_icon)!!
-                  val notepadIcon = ContextCompat.getDrawable(this, android.R.drawable.ic_menu_edit)
-                      ?: ContextCompat.getDrawable(this, android.R.mipmap.sym_def_app_icon)!!
-                  val calcIcon = ContextCompat.getDrawable(this, android.R.drawable.ic_menu_manage)
-                      ?: ContextCompat.getDrawable(this, android.R.mipmap.sym_def_app_icon)!!
-
-                  val builtInShortcuts = listOf(
-                      AppEntry(
-                          label = "המחשב שלי",
-                          packageName = "internal.file.explorer",
-                          activityName = "",
-                          icon = folderIcon,
-                          builtInType = BuiltInAppType.FILE_EXPLORER
-                      ),
-                      AppEntry(
-                          label = "פנקס רשימות",
-                          packageName = "internal.notepad",
-                          activityName = "",
-                          icon = notepadIcon,
-                          builtInType = BuiltInAppType.NOTEPAD
-                      ),
-                      AppEntry(
-                          label = "מחשבון",
-                          packageName = "internal.calculator",
-                          activityName = "",
-                          icon = calcIcon,
-                          builtInType = BuiltInAppType.CALCULATOR
-                      )
-                  )
-
-                  val pinnedSet = prefs.getStringSet("desktop_pins", emptySet()) ?: emptySet()
-                  val desktopApps = builtInShortcuts + allApps.filter { pinnedSet.contains(it.packageName) }
-
-                  desktopGrid.adapter = AppGridAdapter(desktopApps)
-                  desktopGrid.setOnItemClickListener { _, _, position, _ ->
-                      toggleStartMenu(false)
-                      actionCenterPanel.hide()
-                      val item = desktopApps[position]
-                      when (item.builtInType) {
-                          BuiltInAppType.FILE_EXPLORER -> fileExplorer.open()
-                          BuiltInAppType.NOTEPAD -> notepadWindow.openNewOrBringToFront()
-                          BuiltInAppType.CALCULATOR -> calculatorWindow.open()
-                          BuiltInAppType.NONE -> launchAppInFloatingWindow(item, WindowPreset.DEFAULT)
-                      }
-                  }
-                  desktopGrid.setOnItemLongClickListener { _, _, position, _ ->
-                      val item = desktopApps[position]
-                      if (item.builtInType != BuiltInAppType.NONE) {
-                          showDesktopContextMenu()
-                      } else {
-                          showAppOptionsDialog(item)
-                      }
-                      true
-                  }
-              }
-
-              private fun refreshTaskbarPins() {
-                  pinnedBarContainer.removeAllViews()
-                  val pinnedSet = prefs.getStringSet("taskbar_pins", emptySet()) ?: emptySet()
-                  val pinnedApps = allApps.filter { pinnedSet.contains(it.packageName) }
-
-                  for (app in pinnedApps) {
-                      val iconBtn = ImageView(this).apply {
-                          setImageDrawable(app.icon)
-                          setPadding(dp(6), dp(6), dp(6), dp(6))
-                          layoutParams = LinearLayout.LayoutParams(dp(40), dp(40)).apply {
-                              marginEnd = dp(4)
-                          }
-                          setOnClickListener {
-                              toggleStartMenu(false)
-                              actionCenterPanel.hide()
-                              launchAppInFloatingWindow(app, WindowPreset.DEFAULT)
-                          }
-                          setOnLongClickListener {
-                              showAppOptionsDialog(app)
-                              true
-                          }
-                      }
-                      pinnedBarContainer.addView(iconBtn)
-                  }
-              }
-
-              private fun refreshRunningAppsOn
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: WinDesktop-Launcher
+          path: app/build/outputs/apk/debug/app-debug.apk
