@@ -62,8 +62,8 @@ jobs:
                   applicationId = "com.example.windesktop"
                   minSdk = 26
                   targetSdk = 34
-                  versionCode = 1
-                  versionName = "1.0"
+                  versionCode = 2
+                  versionName = "1.1"
               }
 
               buildTypes {
@@ -206,16 +206,24 @@ jobs:
                   }
 
               fun register() {
-                  Shizuku.addBinderReceivedListenerSticky(binderReceivedListener)
-                  Shizuku.addBinderDeadListener(binderDeadListener)
-                  Shizuku.addRequestPermissionResultListener(permissionResultListener)
-                  checkPermissionAndNotify()
+                  try {
+                      Shizuku.addBinderReceivedListenerSticky(binderReceivedListener)
+                      Shizuku.addBinderDeadListener(binderDeadListener)
+                      Shizuku.addRequestPermissionResultListener(permissionResultListener)
+                      checkPermissionAndNotify()
+                  } catch (_: Throwable) {
+                      isReady = false
+                      onStatusChanged(false)
+                  }
               }
 
               fun unregister() {
-                  Shizuku.removeBinderReceivedListener(binderReceivedListener)
-                  Shizuku.removeBinderDeadListener(binderDeadListener)
-                  Shizuku.removeRequestPermissionResultListener(permissionResultListener)
+                  try {
+                      Shizuku.removeBinderReceivedListener(binderReceivedListener)
+                      Shizuku.removeBinderDeadListener(binderDeadListener)
+                      Shizuku.removeRequestPermissionResultListener(permissionResultListener)
+                  } catch (_: Throwable) {
+                  }
               }
 
               fun checkPermissionAndNotify() {
@@ -233,7 +241,7 @@ jobs:
                           isReady = false
                           onStatusChanged(false)
                       }
-                  } catch (_: Exception) {
+                  } catch (_: Throwable) {
                       isReady = false
                       onStatusChanged(false)
                   }
@@ -244,7 +252,7 @@ jobs:
                       if (Shizuku.pingBinder() && Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED) {
                           Shizuku.requestPermission(SHIZUKU_REQ_CODE)
                       }
-                  } catch (_: Exception) {
+                  } catch (_: Throwable) {
                   }
               }
 
@@ -263,7 +271,7 @@ jobs:
                       val output = reader.readText()
                       process.waitFor()
                       output
-                  } catch (e: Exception) {
+                  } catch (_: Throwable) {
                       ""
                   }
               }
@@ -2316,6 +2324,7 @@ jobs:
               private lateinit var clockText: TextView
 
               private var cascadeOffset = 0
+              private var batteryReceiverRegistered = false
               private val uiHandler = Handler(Looper.getMainLooper())
 
               private val pickWallpaperLauncher =
@@ -2336,6 +2345,7 @@ jobs:
 
               private val batteryReceiver = object : BroadcastReceiver() {
                   override fun onReceive(context: Context?, intent: Intent?) {
+                      if (!::batteryText.isInitialized) return
                       val level = intent?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
                       val scale = intent?.getIntExtra(BatteryManager.EXTRA_SCALE, -1) ?: -1
                       if (level >= 0 && scale > 0) {
@@ -2365,19 +2375,25 @@ jobs:
                           }
                       }
                   }
-                  shizukuController.register()
 
                   loadInstalledApps()
                   initDefaultPinsIfNeeded()
                   buildDesktopLayout()
                   loadSavedWallpaperIfExists()
 
-                  ContextCompat.registerReceiver(
-                      this,
-                      batteryReceiver,
-                      IntentFilter(Intent.ACTION_BATTERY_CHANGED),
-                      ContextCompat.RECEIVER_NOT_EXPORTED
-                  )
+                  shizukuController.register()
+
+                  try {
+                      ContextCompat.registerReceiver(
+                          this,
+                          batteryReceiver,
+                          IntentFilter(Intent.ACTION_BATTERY_CHANGED),
+                          ContextCompat.RECEIVER_EXPORTED
+                      )
+                      batteryReceiverRegistered = true
+                  } catch (_: Throwable) {
+                  }
+
                   uiHandler.post(taskbarRefreshRunnable)
               }
 
@@ -2395,7 +2411,12 @@ jobs:
               override fun onDestroy() {
                   super.onDestroy()
                   shizukuController.unregister()
-                  unregisterReceiver(batteryReceiver)
+                  if (batteryReceiverRegistered) {
+                      try {
+                          unregisterReceiver(batteryReceiver)
+                      } catch (_: Throwable) {
+                      }
+                  }
                   uiHandler.removeCallbacks(taskbarRefreshRunnable)
               }
 
@@ -2708,7 +2729,7 @@ jobs:
               }
 
               private fun updateTrayConnectivityIndicators() {
-                  if (!::actionCenterPanel.isInitialized) return
+                  if (!::actionCenterPanel.isInitialized || !::trayConnectivityText.isInitialized) return
                   val wifiIcon = if (actionCenterPanel.isWifiEnabled()) "📶" else "📵"
                   val btIcon = if (actionCenterPanel.isBluetoothEnabled()) "🔵" else "⚪"
                   trayConnectivityText.text = "$wifiIcon $btIcon"
@@ -3183,232 +3204,4 @@ jobs:
                   }
               }
 
-              private fun refreshRunningAppsOnTaskbar() {
-                  if (!hasUsageStatsPermission()) return
-
-                  val usm = getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
-                  val now = System.currentTimeMillis()
-                  val stats = usm.queryUsageStats(UsageStatsManager.INTERVAL_DAILY, now - 1000 * 60 * 15, now)
-                      ?.filter { it.lastTimeUsed > now - 1000 * 60 * 10 && it.packageName != packageName }
-                      ?.sortedByDescending { it.lastTimeUsed }
-                      ?.distinctBy { it.packageName }
-                      ?.take(6) ?: emptyList()
-
-                  runningAppsContainer.removeAllViews()
-                  for (stat in stats) {
-                      val app = allApps.find { it.packageName == stat.packageName } ?: continue
-
-                      val taskChip = LinearLayout(this).apply {
-                          orientation = LinearLayout.HORIZONTAL
-                          gravity = Gravity.CENTER_VERTICAL
-                          setPadding(dp(8), dp(4), dp(8), dp(4))
-                          background = createRoundedBg(Color.parseColor("#2A3447"), dp(6), Color.parseColor("#5588CCFF"))
-                          layoutParams = LinearLayout.LayoutParams(
-                              ViewGroup.LayoutParams.WRAP_CONTENT,
-                              dp(38)
-                          ).apply {
-                              marginEnd = dp(6)
-                          }
-                      }
-
-                      val iconView = ImageView(this).apply {
-                          setImageDrawable(app.icon)
-                          layoutParams = LinearLayout.LayoutParams(dp(22), dp(22)).apply {
-                              marginEnd = dp(6)
-                          }
-                      }
-
-                      val labelView = TextView(this).apply {
-                          text = app.label
-                          setTextColor(Color.WHITE)
-                          textSize = 11f
-                          maxLines = 1
-                          ellipsize = TextUtils.TruncateAt.END
-                          maxWidth = dp(90)
-                      }
-
-                      taskChip.addView(iconView)
-                      taskChip.addView(labelView)
-
-                      taskChip.setOnClickListener {
-                          launchAppInFloatingWindow(app, WindowPreset.DEFAULT)
-                      }
-                      taskChip.setOnLongClickListener {
-                          showRunningWindowControlDialog(app)
-                          true
-                      }
-
-                      runningAppsContainer.addView(taskChip)
-                  }
-              }
-
-              private fun showRunningWindowControlDialog(app: AppEntry) {
-                  val actions = arrayOf(
-                      "⬅️ הצמד חלון לשמאל (Snap Left)",
-                      "➡️ הצמד חלון לימין (Snap Right)",
-                      "🪟 מרכוז חלון צף",
-                      "❌ סגור חלון ואפליקציה (דורש Shizuku)"
-                  )
-
-                  AlertDialog.Builder(this)
-                      .setTitle("ניהול חלון: ${app.label}")
-                      .setItems(actions) { _, which ->
-                          if (!shizukuController.isReady) {
-                              Toast.makeText(this, "יש לחבר את Shizuku בפינת המסך לשליטה בחלונות", Toast.LENGTH_SHORT).show()
-                              return@setItems
-                          }
-                          when (which) {
-                              0 -> shizukuController.resizeOrSnapPackage(app.packageName, calculateBoundsForPreset(WindowPreset.SNAP_LEFT))
-                              1 -> shizukuController.resizeOrSnapPackage(app.packageName, calculateBoundsForPreset(WindowPreset.SNAP_RIGHT))
-                              2 -> shizukuController.resizeOrSnapPackage(app.packageName, calculateBoundsForPreset(WindowPreset.DEFAULT))
-                              3 -> {
-                                  shizukuController.closePackageWindow(app.packageName)
-                                  uiHandler.postDelayed({ refreshRunningAppsOnTaskbar() }, 500)
-                              }
-                          }
-                      }
-                      .show()
-              }
-
-              private fun hasUsageStatsPermission(): Boolean {
-                  val appOps = getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager
-                  val mode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                      appOps.unsafeCheckOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), packageName)
-                  } else {
-                      @Suppress("DEPRECATION")
-                      appOps.checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), packageName)
-                  }
-                  return mode == AppOpsManager.MODE_ALLOWED
-              }
-
-              private fun openDeveloperOrUsageSettings() {
-                  val items = arrayOf(
-                      "1. פתח אפשרויות מפתח (להפעלת Freeform Windows)",
-                      "2. אשר גישת נתוני שימוש (להצגת חלונות פתוחים ב-Taskbar)"
-                  )
-                  AlertDialog.Builder(this)
-                      .setTitle("הגדרות מערכת נדרשות")
-                      .setItems(items) { _, which ->
-                          if (which == 0) {
-                              try {
-                                  startActivity(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS))
-                              } catch (_: Exception) {
-                                  startActivity(Intent(Settings.ACTION_SETTINGS))
-                              }
-                          } else {
-                              startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
-                          }
-                      }
-                      .show()
-              }
-
-              private fun updateShizukuBadge(connected: Boolean) {
-                  if (connected) {
-                      shizukuBadge.text = "● Shizuku"
-                      shizukuBadge.setTextColor(Color.parseColor("#81C784"))
-                      shizukuBadge.background = createRoundedBg(Color.parseColor("#1B3B2B"), dp(6))
-                  } else {
-                      shizukuBadge.text = "○ Shizuku"
-                      shizukuBadge.setTextColor(Color.parseColor("#FFB74D"))
-                      shizukuBadge.background = createRoundedBg(Color.parseColor("#3B2E1B"), dp(6))
-                  }
-              }
-
-              private fun handleShizukuBadgeClick() {
-                  if (shizukuController.isReady) {
-                      shizukuController.enableSystemFreeformSupport()
-                      Toast.makeText(this, "מצב חלונות צפים (Freeform) הופעל במערכת!", Toast.LENGTH_SHORT).show()
-                  } else {
-                      shizukuController.requestPermission()
-                      Toast.makeText(this, "ודא שאפליקציית Shizuku פועלת ברקע ואשר הרשאה", Toast.LENGTH_LONG).show()
-                  }
-              }
-
-              private fun updateClock() {
-                  val time = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
-                  val date = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).format(Date())
-                  clockText.text = "$time\n$date"
-              }
-
-              private fun createDivider(): View {
-                  return View(this).apply {
-                      setBackgroundColor(Color.parseColor("#33FFFFFF"))
-                      layoutParams = LinearLayout.LayoutParams(dp(1), dp(28)).apply {
-                          marginStart = dp(8)
-                          marginEnd = dp(8)
-                      }
-                  }
-              }
-
-              private fun createRoundedBg(fillColor: Int, radiusPx: Int, strokeColor: Int? = null): GradientDrawable {
-                  return GradientDrawable().apply {
-                      setColor(fillColor)
-                      cornerRadius = radiusPx.toFloat()
-                      if (strokeColor != null) setStroke(dp(1), strokeColor)
-                  }
-              }
-
-              private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
-
-              inner class AppGridAdapter(private var items: List<AppEntry>) : BaseAdapter() {
-                  fun updateList(newItems: List<AppEntry>) {
-                      items = newItems
-                      notifyDataSetChanged()
-                  }
-
-                  override fun getCount(): Int = items.size
-                  override fun getItem(position: Int): Any = items[position]
-                  override fun getItemId(position: Int): Long = position.toLong()
-
-                  override fun getView(position: Int, convertView: View?, parent: ViewGroup?): View {
-                      val app = items[position]
-                      return LinearLayout(this@MainActivity).apply {
-                          orientation = LinearLayout.VERTICAL
-                          gravity = Gravity.CENTER
-                          setPadding(dp(4), dp(6), dp(4), dp(6))
-
-                          addView(ImageView(this@MainActivity).apply {
-                              setImageDrawable(app.icon)
-                              layoutParams = LinearLayout.LayoutParams(dp(46), dp(46))
-                          })
-
-                          addView(TextView(this@MainActivity).apply {
-                              text = app.label
-                              setTextColor(Color.WHITE)
-                              textSize = 11f
-                              maxLines = 2
-                              ellipsize = TextUtils.TruncateAt.END
-                              gravity = Gravity.CENTER
-                              setShadowLayer(4f, 1f, 1f, Color.BLACK)
-                              layoutParams = LinearLayout.LayoutParams(
-                                  ViewGroup.LayoutParams.MATCH_PARENT,
-                                  ViewGroup.LayoutParams.WRAP_CONTENT
-                              ).apply {
-                                  topMargin = dp(4)
-                              }
-                          })
-                      }
-                  }
-              }
-          }
-          EOF
-
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
-        with:
-          java-version: '17'
-          distribution: 'temurin'
-
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.7'
-
-      - name: Build Debug APK
-        run: gradle assembleDebug
-
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: WinDesktop-Launcher
-          path: app/build/outputs/apk/debug/app-debug.apk
+              private fun refreshRunningAppsOn
