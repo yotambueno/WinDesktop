@@ -62,8 +62,8 @@ jobs:
                   applicationId = "com.example.windesktop"
                   minSdk = 26
                   targetSdk = 34
-                  versionCode = 10
-                  versionName = "2.2"
+                  versionCode = 11
+                  versionName = "2.2.1"
               }
 
               buildTypes {
@@ -420,6 +420,10 @@ jobs:
                   return prefs.getBoolean("hybrid_hebrew_calendar", true)
               }
 
+              private fun isHebrewLeapYear(hebrewYear: Int): Boolean {
+                  return ((7 * hebrewYear + 1) % 19) < 7
+              }
+
               private fun toHebrewGematria(num: Int): String {
                   if (num <= 0) return ""
                   val ones = arrayOf("", "א", "ב", "ג", "ד", "ה", "ו", "ז", "ח", "ט")
@@ -458,7 +462,7 @@ jobs:
 
               private fun getHebrewMonthName(hCal: HebrewCalendar): String {
                   val m = hCal.get(HebrewCalendar.MONTH)
-                  val isLeap = HebrewCalendar.isLeapYear(hCal.get(HebrewCalendar.YEAR))
+                  val isLeap = isHebrewLeapYear(hCal.get(HebrewCalendar.YEAR))
                   return when (m) {
                       HebrewCalendar.TISHRI -> "תשרי"
                       HebrewCalendar.HESHVAN -> "חשוון"
