@@ -62,8 +62,8 @@ jobs:
                   applicationId = "com.example.windesktop"
                   minSdk = 26
                   targetSdk = 34
-                  versionCode = 8
-                  versionName = "2.0"
+                  versionCode = 10
+                  versionName = "2.2"
               }
 
               buildTypes {
@@ -118,6 +118,7 @@ jobs:
               <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
               <uses-permission android:name="android.permission.WRITE_SETTINGS"
                   tools:ignore="ProtectedPermissions" />
+              <uses-permission android:name="android.permission.REORDER_TASKS" />
 
               <uses-feature android:name="android.hardware.camera.flash" android:required="false" />
 
@@ -159,17 +160,17 @@ jobs:
 
           import android.Manifest
           import android.annotation.SuppressLint
-          import android.app.ActivityOptions
+          import android.app.ActivityManager
           import android.app.NotificationManager
           import android.bluetooth.BluetoothManager
           import android.content.*
           import android.content.pm.PackageManager
           import android.graphics.Color
-          import android.graphics.Rect
           import android.graphics.Typeface
           import android.graphics.drawable.Drawable
           import android.graphics.drawable.GradientDrawable
           import android.hardware.camera2.CameraManager
+          import android.icu.util.HebrewCalendar
           import android.media.AudioManager
           import android.net.ConnectivityManager
           import android.net.NetworkCapabilities
@@ -180,6 +181,7 @@ jobs:
           import android.text.Editable
           import android.text.TextUtils
           import android.text.TextWatcher
+          import android.view.GestureDetector
           import android.view.Gravity
           import android.view.MotionEvent
           import android.view.View
@@ -248,13 +250,14 @@ jobs:
               private val alertsList = mutableListOf<String>()
 
               private lateinit var rootLayout: RelativeLayout
-              private lateinit var widgetsRow: LinearLayout
-              private lateinit var clockWidgetCard: LinearLayout
-              private lateinit var clockWidgetTime: TextView
-              private lateinit var clockWidgetDate: TextView
-              private lateinit var calendarWidgetCard: LinearLayout
-              private lateinit var calendarHeaderLabel: TextView
-              private lateinit var calendarGridContainer: LinearLayout
+              private lateinit var widgetsHostContainer: LinearLayout
+
+              // Live widget references
+              private var clockWidgetTime: TextView? = null
+              private var clockWidgetDate: TextView? = null
+              private var clockWidgetHebrewDate: TextView? = null
+              private var sysMonitorRamText: TextView? = null
+              private var sysMonitorBatText: TextView? = null
               private var calendarMonthOffset = 0
 
               private lateinit var desktopGrid: GridView
@@ -313,6 +316,7 @@ jobs:
               private val statusRunnable = object : Runnable {
                   override fun run() {
                       updateClock()
+                      updateSystemWidgetStats()
                       updateConnectivityIndicators()
                       updateRingerIndicator()
                       refreshQuickControlsUi()
@@ -410,18 +414,151 @@ jobs:
                   }
               }
 
-              // ==================== PERSISTENCE & FOLDERS ====================
+              // ==================== HEBREW CALENDAR HELPERS ====================
+
+              private fun isHybridCalendarEnabled(): Boolean {
+                  return prefs.getBoolean("hybrid_hebrew_calendar", true)
+              }
+
+              private fun toHebrewGematria(num: Int): String {
+                  if (num <= 0) return ""
+                  val ones = arrayOf("", "א", "ב", "ג", "ד", "ה", "ו", "ז", "ח", "ט")
+                  val tens = arrayOf("", "י", "כ", "ל", "מ", "נ", "ס", "ע", "פ", "צ")
+                  val hundreds = arrayOf("", "ק", "ר", "ש", "ת")
+                  val sb = StringBuilder()
+                  var n = num
+                  while (n >= 400) {
+                      sb.append("ת")
+                      n -= 400
+                  }
+                  if (n >= 100) {
+                      sb.append(hundreds[n / 100])
+                      n %= 100
+                  }
+                  when (n) {
+                      15 -> sb.append("טו")
+                      16 -> sb.append("טז")
+                      else -> {
+                          if (n >= 10) {
+                              sb.append(tens[n / 10])
+                              n %= 10
+                          }
+                          if (n > 0) {
+                              sb.append(ones[n])
+                          }
+                      }
+                  }
+                  val raw = sb.toString()
+                  return when {
+                      raw.length == 1 -> "$raw׳"
+                      raw.length > 1 -> raw.dropLast(1) + "״" + raw.last()
+                      else -> raw
+                  }
+              }
+
+              private fun getHebrewMonthName(hCal: HebrewCalendar): String {
+                  val m = hCal.get(HebrewCalendar.MONTH)
+                  val isLeap = HebrewCalendar.isLeapYear(hCal.get(HebrewCalendar.YEAR))
+                  return when (m) {
+                      HebrewCalendar.TISHRI -> "תשרי"
+                      HebrewCalendar.HESHVAN -> "חשוון"
+                      HebrewCalendar.KISLEV -> "כסלו"
+                      HebrewCalendar.TEVET -> "טבת"
+                      HebrewCalendar.SHEVAT -> "שבט"
+                      HebrewCalendar.ADAR_1 -> "אדר א׳"
+                      HebrewCalendar.ADAR -> if (isLeap) "אדר ב׳" else "אדר"
+                      HebrewCalendar.NISAN -> "ניסן"
+                      HebrewCalendar.IYAR -> "אייר"
+                      HebrewCalendar.SIVAN -> "סיוון"
+                      HebrewCalendar.TAMUZ -> "תמוז"
+                      HebrewCalendar.AV -> "אב"
+                      HebrewCalendar.ELUL -> "אלול"
+                      else -> ""
+                  }
+              }
+
+              private fun getHebrewDayLettersForMillis(millis: Long): String {
+                  return try {
+                      val hCal = HebrewCalendar()
+                      hCal.timeInMillis = millis
+                      toHebrewGematria(hCal.get(HebrewCalendar.DAY_OF_MONTH))
+                  } catch (_: Throwable) {
+                      ""
+                  }
+              }
+
+              private fun formatFullHebrewDate(millis: Long): String {
+                  return try {
+                      val hCal = HebrewCalendar()
+                      hCal.timeInMillis = millis
+                      val dayStr = toHebrewGematria(hCal.get(HebrewCalendar.DAY_OF_MONTH))
+                      val monthStr = getHebrewMonthName(hCal)
+                      val yearShort = hCal.get(HebrewCalendar.YEAR) % 1000
+                      val yearStr = toHebrewGematria(yearShort)
+                      "$dayStr ב$monthStr $yearStr"
+                  } catch (_: Throwable) {
+                      ""
+                  }
+              }
+
+              private fun getHebrewHeaderForGregorianMonth(startCal: Calendar): String {
+                  return try {
+                      val cStart = startCal.clone() as Calendar
+                      cStart.set(Calendar.DAY_OF_MONTH, 1)
+                      val cEnd = startCal.clone() as Calendar
+                      cEnd.set(Calendar.DAY_OF_MONTH, cEnd.getActualMaximum(Calendar.DAY_OF_MONTH))
+
+                      val h1 = HebrewCalendar().apply { timeInMillis = cStart.timeInMillis }
+                      val h2 = HebrewCalendar().apply { timeInMillis = cEnd.timeInMillis }
+
+                      val m1 = getHebrewMonthName(h1)
+                      val m2 = getHebrewMonthName(h2)
+                      val y1 = toHebrewGematria(h1.get(HebrewCalendar.YEAR) % 1000)
+                      val y2 = toHebrewGematria(h2.get(HebrewCalendar.YEAR) % 1000)
+
+                      when {
+                          m1 == m2 && y1 == y2 -> "$m1 $y1"
+                          y1 == y2 -> "$m1–$m2 $y1"
+                          else -> "$m1 $y1 – $m2 $y2"
+                      }
+                  } catch (_: Throwable) {
+                      ""
+                  }
+              }
+
+              // ==================== PERSISTENCE: WIDGETS, APPS, FOLDERS ====================
 
               private fun initDefaultDesktopStateIfNeeded() {
-                  if (prefs.getBoolean("v2_initialized", false)) return
-                  val initialApps = allApps.take(8).map { it.packageName }.toSet()
+                  if (prefs.getBoolean("v22_initialized", false)) return
+                  val existingApps = prefs.getStringSet("desktop_apps", null)
+                  val initialApps = existingApps ?: allApps.take(8).map { it.packageName }.toSet()
                   prefs.edit()
                       .putStringSet("desktop_apps", initialApps)
-                      .putBoolean("widget_clock", true)
-                      .putBoolean("widget_calendar", true)
-                      .putInt("icon_size_dp", 34)
-                      .putBoolean("v2_initialized", true)
+                      .putString("active_widgets_json", prefs.getString("active_widgets_json", """["clock","calendar"]"""))
+                      .putBoolean("hybrid_hebrew_calendar", true)
+                      .putInt("icon_size_dp", prefs.getInt("icon_size_dp", 34))
+                      .putBoolean("v22_initialized", true)
                       .apply()
+              }
+
+              private fun getActiveWidgets(): MutableList<String> {
+                  val raw = prefs.getString("active_widgets_json", """["clock","calendar"]""") ?: "[]"
+                  val list = mutableListOf<String>()
+                  try {
+                      val arr = JSONArray(raw)
+                      for (i in 0 until arr.length()) {
+                          list.add(arr.getString(i))
+                      }
+                  } catch (_: Throwable) {
+                  }
+                  return list
+              }
+
+              private fun saveActiveWidgets(list: List<String>) {
+                  val arr = JSONArray()
+                  list.distinct().forEach { arr.put(it) }
+                  prefs.edit().putString("active_widgets_json", arr.toString()).apply()
+                  renderDesktopWidgets()
               }
 
               private fun getDesktopAppPackages(): MutableSet<String> {
@@ -711,9 +848,9 @@ jobs:
 
               // ==================== MAIN DESKTOP UI ====================
 
+              @SuppressLint("ClickableViewAccessibility")
               private fun buildUI() {
                   rootLayout = RelativeLayout(this).apply {
-                      // HyperOS / HyperDroid deep cosmic gradient
                       background = GradientDrawable(
                           GradientDrawable.Orientation.TL_BR,
                           intArrayOf(
@@ -901,13 +1038,24 @@ jobs:
                       }
                   )
 
-                  // Main Workspace Column (Widgets on top + Desktop Grid below)
                   val workspaceCol = LinearLayout(this).apply {
                       orientation = LinearLayout.VERTICAL
+                      setOnLongClickListener {
+                          showDesktopRightClickMenu()
+                          true
+                      }
                   }
 
-                  buildWidgetsRow()
-                  workspaceCol.addView(widgetsRow)
+                  widgetsHostContainer = LinearLayout(this).apply {
+                      orientation = LinearLayout.HORIZONTAL
+                      setPadding(dp(12), dp(10), dp(12), dp(4))
+                      setOnLongClickListener {
+                          showDesktopRightClickMenu()
+                          true
+                      }
+                  }
+                  renderDesktopWidgets()
+                  workspaceCol.addView(widgetsHostContainer)
 
                   val screenWidth = resources.displayMetrics.widthPixels
                   val desktopCols = if (screenWidth > dp(650)) 7 else 5
@@ -922,10 +1070,31 @@ jobs:
                           0,
                           1f
                       )
-                      setOnItemLongClickListener { _, _, _, _ ->
-                          false
-                      }
                   }
+
+                  val emptySpaceDetector = GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
+                      override fun onLongPress(e: MotionEvent) {
+                          val pos = desktopGrid.pointToPosition(e.x.toInt(), e.y.toInt())
+                          if (pos == AdapterView.INVALID_POSITION) {
+                              showDesktopRightClickMenu()
+                          }
+                      }
+
+                      override fun onSingleTapConfirmed(e: MotionEvent): Boolean {
+                          val pos = desktopGrid.pointToPosition(e.x.toInt(), e.y.toInt())
+                          if (pos == AdapterView.INVALID_POSITION) {
+                              if (startMenuPanel.visibility == View.VISIBLE) startMenuPanel.visibility = View.GONE
+                              if (quickControlsPanel.visibility == View.VISIBLE) quickControlsPanel.visibility = View.GONE
+                              closeFolderPopup()
+                          }
+                          return false
+                      }
+                  })
+                  desktopGrid.setOnTouchListener { _, event ->
+                      emptySpaceDetector.onTouchEvent(event)
+                      false
+                  }
+
                   workspaceCol.addView(desktopGrid)
 
                   rootLayout.addView(
@@ -945,138 +1114,247 @@ jobs:
                   setContentView(rootLayout)
               }
 
-              // ==================== DESKTOP WIDGETS (CLOCK + CALENDAR) ====================
+              // ==================== DYNAMIC DESKTOP WIDGETS ====================
 
-              private fun buildWidgetsRow() {
-                  widgetsRow = LinearLayout(this).apply {
-                      orientation = LinearLayout.HORIZONTAL
-                      setPadding(dp(12), dp(10), dp(12), dp(4))
-                      setOnLongClickListener {
-                          showDesktopRightClickMenu()
-                          true
+              private fun getWidgetDisplayName(key: String): String {
+                  return when (key) {
+                      "clock" -> "🕒 שעון דיגיטלי (עברי + לועזי)"
+                      "calendar" -> "📅 לוח שנה משולב (עברי + לועזי)"
+                      "sysmon" -> "📊 מוניטור מערכת (RAM/סוללה)"
+                      "stickynote" -> "📌 פתק דביק חי"
+                      else -> key
+                  }
+              }
+
+              private fun renderDesktopWidgets() {
+                  if (!::widgetsHostContainer.isInitialized) return
+                  widgetsHostContainer.removeAllViews()
+                  clockWidgetTime = null
+                  clockWidgetDate = null
+                  clockWidgetHebrewDate = null
+                  sysMonitorRamText = null
+                  sysMonitorBatText = null
+
+                  val active = getActiveWidgets()
+                  if (active.isEmpty()) {
+                      widgetsHostContainer.visibility = View.GONE
+                      return
+                  }
+                  widgetsHostContainer.visibility = View.VISIBLE
+
+                  active.forEachIndexed { index, key ->
+                      val card = when (key) {
+                          "clock" -> buildClockWidgetCard()
+                          "calendar" -> buildCalendarWidgetCard()
+                          "sysmon" -> buildSysMonitorWidgetCard()
+                          "stickynote" -> buildStickyNoteWidgetCard()
+                          else -> null
+                      }
+                      if (card != null) {
+                          val lp = LinearLayout.LayoutParams(
+                              0,
+                              ViewGroup.LayoutParams.MATCH_PARENT,
+                              if (key == "calendar") 1.35f else 1f
+                          ).apply {
+                              if (index > 0) marginStart = dp(6)
+                          }
+                          card.layoutParams = lp
+                          card.setOnLongClickListener {
+                              showWidgetContextMenu(key)
+                              true
+                          }
+                          widgetsHostContainer.addView(card)
                       }
                   }
+                  updateClock()
+                  updateSystemWidgetStats()
+              }
 
-                  // Clock Widget Card (HyperOS Glass)
-                  clockWidgetCard = LinearLayout(this).apply {
+              private fun showWidgetContextMenu(widgetKey: String) {
+                  val label = getWidgetDisplayName(widgetKey)
+                  val options = mutableListOf(
+                      "🗑️ מחק ווידג'ט זה ($label)",
+                      "➕ הוסף ווידג'ט נוסף לדסקטופ..."
+                  )
+                  if (widgetKey == "calendar" || widgetKey == "clock") {
+                      val modeToggle = if (isHybridCalendarEnabled()) {
+                          "🌐 עבור לתצוגה לועזית בלבד"
+                      } else {
+                          "✡️ הפעל לוח משולב עברי–לועזי"
+                      }
+                      options.add(modeToggle)
+                  }
+                  options.add("📋 תפריט שולחן עבודה מלא")
+
+                  AlertDialog.Builder(this)
+                      .setTitle("ניהול ווידג'ט: $label")
+                      .setItems(options.toTypedArray()) { _, which ->
+                          when (which) {
+                              0 -> {
+                                  val list = getActiveWidgets()
+                                  list.remove(widgetKey)
+                                  saveActiveWidgets(list)
+                                  Toast.makeText(this, "הווידג'ט הוסר", Toast.LENGTH_SHORT).show()
+                              }
+                              1 -> promptAddWidgetDialog()
+                              2 -> {
+                                  if (widgetKey == "calendar" || widgetKey == "clock") {
+                                      val nextHybrid = !isHybridCalendarEnabled()
+                                      prefs.edit().putBoolean("hybrid_hebrew_calendar", nextHybrid).apply()
+                                      renderDesktopWidgets()
+                                  } else {
+                                      showDesktopRightClickMenu()
+                                  }
+                              }
+                              else -> showDesktopRightClickMenu()
+                          }
+                      }
+                      .show()
+              }
+
+              private fun promptAddWidgetDialog() {
+                  val allAvailable = listOf("clock", "calendar", "sysmon", "stickynote")
+                  val current = getActiveWidgets()
+                  val missing = allAvailable.filter { !current.contains(it) }
+                  if (missing.isEmpty()) {
+                      Toast.makeText(this, "כל הווידג'טים הזמינים כבר מוצגים על הדסקטופ", Toast.LENGTH_SHORT).show()
+                      return
+                  }
+                  val titles = missing.map { getWidgetDisplayName(it) }.toTypedArray()
+                  AlertDialog.Builder(this)
+                      .setTitle("בחר ווידג'ט להוספה")
+                      .setItems(titles) { _, idx ->
+                          val list = getActiveWidgets()
+                          list.add(missing[idx])
+                          saveActiveWidgets(list)
+                      }
+                      .show()
+              }
+
+              private fun buildClockWidgetCard(): LinearLayout {
+                  val card = LinearLayout(this).apply {
                       orientation = LinearLayout.VERTICAL
                       gravity = Gravity.CENTER_VERTICAL
                       setPadding(dp(12), dp(10), dp(12), dp(10))
                       background = createGlassPill(Color.parseColor("#B3161E31"), 16, Color.parseColor("#4493C5FD"))
-                      layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply {
-                          marginEnd = dp(6)
-                      }
-                      setOnLongClickListener {
-                          showDesktopRightClickMenu()
-                          true
-                      }
                   }
-
-                  clockWidgetTime = TextView(this).apply {
+                  val tView = TextView(this).apply {
                       text = "12:00:00"
                       setTextColor(Color.WHITE)
-                      textSize = 22f
+                      textSize = 21f
                       typeface = Typeface.DEFAULT_BOLD
                   }
-                  clockWidgetDate = TextView(this).apply {
-                      text = "יום שבת, 12 בדצמבר 2026"
+                  val dView = TextView(this).apply {
+                      text = ""
                       setTextColor(Color.parseColor("#93C5FD"))
                       textSize = 11f
                       setPadding(0, dp(3), 0, 0)
                   }
-                  clockWidgetCard.addView(clockWidgetTime)
-                  clockWidgetCard.addView(clockWidgetDate)
+                  val hebView = TextView(this).apply {
+                      text = ""
+                      setTextColor(Color.parseColor("#FDE68A"))
+                      textSize = 11f
+                      typeface = Typeface.DEFAULT_BOLD
+                      setPadding(0, dp(2), 0, 0)
+                      visibility = if (isHybridCalendarEnabled()) View.VISIBLE else View.GONE
+                  }
+                  clockWidgetTime = tView
+                  clockWidgetDate = dView
+                  clockWidgetHebrewDate = hebView
+                  card.addView(tView)
+                  card.addView(dView)
+                  card.addView(hebView)
+                  return card
+              }
 
-                  // Calendar Widget Card (HyperOS Glass)
-                  calendarWidgetCard = LinearLayout(this).apply {
+              private fun buildCalendarWidgetCard(): LinearLayout {
+                  val card = LinearLayout(this).apply {
                       orientation = LinearLayout.VERTICAL
                       setPadding(dp(10), dp(8), dp(10), dp(8))
                       background = createGlassPill(Color.parseColor("#B3161E31"), 16, Color.parseColor("#4493C5FD"))
-                      layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.25f).apply {
-                          marginStart = dp(6)
-                      }
-                      setOnLongClickListener {
-                          showDesktopRightClickMenu()
-                          true
-                      }
                   }
 
                   val calTop = LinearLayout(this).apply {
                       orientation = LinearLayout.HORIZONTAL
                       gravity = Gravity.CENTER_VERTICAL
                   }
-                  val prevMonthBtn = TextView(this).apply {
+                  val headerCol = LinearLayout(this).apply {
+                      orientation = LinearLayout.VERTICAL
+                      gravity = Gravity.CENTER
+                      layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                  }
+                  val headerLabel = TextView(this).apply {
+                      setTextColor(Color.WHITE)
+                      textSize = 11f
+                      typeface = Typeface.DEFAULT_BOLD
+                      gravity = Gravity.CENTER
+                  }
+                  val hebrewHeaderLabel = TextView(this).apply {
+                      setTextColor(Color.parseColor("#FDE68A"))
+                      textSize = 10f
+                      gravity = Gravity.CENTER
+                      visibility = if (isHybridCalendarEnabled()) View.VISIBLE else View.GONE
+                  }
+                  headerCol.addView(headerLabel)
+                  headerCol.addView(hebrewHeaderLabel)
+
+                  val gridBox = LinearLayout(this).apply {
+                      orientation = LinearLayout.VERTICAL
+                      setPadding(0, dp(4), 0, 0)
+                  }
+
+                  val prevBtn = TextView(this).apply {
                       text = "◀"
                       setTextColor(Color.parseColor("#93C5FD"))
                       textSize = 11f
                       setPadding(dp(4), dp(2), dp(6), dp(2))
                       setOnClickListener {
                           calendarMonthOffset--
-                          renderCalendarWidget()
+                          populateCalendarBox(headerLabel, hebrewHeaderLabel, gridBox)
                       }
                   }
-                  calendarHeaderLabel = TextView(this).apply {
-                      text = "דצמבר 2026"
-                      setTextColor(Color.WHITE)
-                      textSize = 11f
-                      typeface = Typeface.DEFAULT_BOLD
-                      gravity = Gravity.CENTER
-                      layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-                  }
-                  val nextMonthBtn = TextView(this).apply {
+                  val nextBtn = TextView(this).apply {
                       text = "▶"
                       setTextColor(Color.parseColor("#93C5FD"))
                       textSize = 11f
                       setPadding(dp(6), dp(2), dp(4), dp(2))
                       setOnClickListener {
                           calendarMonthOffset++
-                          renderCalendarWidget()
+                          populateCalendarBox(headerLabel, hebrewHeaderLabel, gridBox)
                       }
                   }
-                  calTop.addView(prevMonthBtn)
-                  calTop.addView(calendarHeaderLabel)
-                  calTop.addView(nextMonthBtn)
-                  calendarWidgetCard.addView(calTop)
+                  calTop.addView(prevBtn)
+                  calTop.addView(headerCol)
+                  calTop.addView(nextBtn)
+                  card.addView(calTop)
+                  card.addView(gridBox)
 
-                  calendarGridContainer = LinearLayout(this).apply {
-                      orientation = LinearLayout.VERTICAL
-                      setPadding(0, dp(4), 0, 0)
-                  }
-                  calendarWidgetCard.addView(calendarGridContainer)
-
-                  widgetsRow.addView(clockWidgetCard)
-                  widgetsRow.addView(calendarWidgetCard)
-
-                  applyWidgetsVisibility()
-                  renderCalendarWidget()
+                  populateCalendarBox(headerLabel, hebrewHeaderLabel, gridBox)
+                  return card
               }
 
-              private fun applyWidgetsVisibility() {
-                  if (!::widgetsRow.isInitialized) return
-                  val showClock = prefs.getBoolean("widget_clock", true)
-                  val showCal = prefs.getBoolean("widget_calendar", true)
-                  clockWidgetCard.visibility = if (showClock) View.VISIBLE else View.GONE
-                  calendarWidgetCard.visibility = if (showCal) View.VISIBLE else View.GONE
-                  widgetsRow.visibility = if (!showClock && !showCal) View.GONE else View.VISIBLE
-              }
-
-              private fun renderCalendarWidget() {
-                  if (!::calendarGridContainer.isInitialized) return
-                  calendarGridContainer.removeAllViews()
-
+              private fun populateCalendarBox(
+                  headerLabel: TextView,
+                  hebrewHeaderLabel: TextView,
+                  gridBox: LinearLayout
+              ) {
+                  gridBox.removeAllViews()
+                  val hybrid = isHybridCalendarEnabled()
                   val now = Calendar.getInstance()
                   val cal = Calendar.getInstance().apply {
                       set(Calendar.DAY_OF_MONTH, 1)
                       add(Calendar.MONTH, calendarMonthOffset)
                   }
-
-                  val monthFormat = SimpleDateFormat("MMMM yyyy", Locale("he"))
-                  calendarHeaderLabel.text = monthFormat.format(cal.time)
+                  headerLabel.text = SimpleDateFormat("MMMM yyyy", Locale("he")).format(cal.time)
+                  if (hybrid) {
+                      hebrewHeaderLabel.visibility = View.VISIBLE
+                      hebrewHeaderLabel.text = getHebrewHeaderForGregorianMonth(cal)
+                  } else {
+                      hebrewHeaderLabel.visibility = View.GONE
+                  }
 
                   val dayNames = listOf("א", "ב", "ג", "ד", "ה", "ו", "ש")
-                  val headerRow = LinearLayout(this).apply {
-                      orientation = LinearLayout.HORIZONTAL
-                  }
+                  val headerRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
                   for (d in dayNames) {
                       headerRow.addView(TextView(this).apply {
                           text = d
@@ -1086,9 +1364,9 @@ jobs:
                           layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
                       })
                   }
-                  calendarGridContainer.addView(headerRow)
+                  gridBox.addView(headerRow)
 
-                  val firstDayOfWeek = cal.get(Calendar.DAY_OF_WEEK) - 1 // 0=Sunday
+                  val firstDayOfWeek = cal.get(Calendar.DAY_OF_WEEK) - 1
                   val maxDays = cal.getActualMaximum(Calendar.DAY_OF_MONTH)
                   val isCurrentMonth = (cal.get(Calendar.YEAR) == now.get(Calendar.YEAR) &&
                       cal.get(Calendar.MONTH) == now.get(Calendar.MONTH))
@@ -1097,34 +1375,145 @@ jobs:
                   var dayCounter = 1
                   for (week in 0 until 6) {
                       if (dayCounter > maxDays) break
-                      val weekRow = LinearLayout(this).apply {
-                          orientation = LinearLayout.HORIZONTAL
-                      }
+                      val weekRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
                       for (dow in 0 until 7) {
-                          val cell = TextView(this).apply {
-                              textSize = 9f
+                          val cellBox = LinearLayout(this).apply {
+                              orientation = LinearLayout.VERTICAL
                               gravity = Gravity.CENTER
                               setPadding(0, dp(2), 0, dp(2))
                               layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
                           }
                           if ((week == 0 && dow < firstDayOfWeek) || dayCounter > maxDays) {
-                              cell.text = ""
+                              cellBox.addView(TextView(this).apply {
+                                  text = ""
+                                  textSize = 9f
+                              })
                           } else {
                               val dNum = dayCounter
-                              cell.text = dNum.toString()
-                              if (isCurrentMonth && dNum == todayDay) {
-                                  cell.setTextColor(Color.WHITE)
-                                  cell.typeface = Typeface.DEFAULT_BOLD
-                                  cell.background = createGlassPill(Color.parseColor("#0A84FF"), 6)
-                              } else {
-                                  cell.setTextColor(Color.parseColor("#E2E8F0"))
+                              val dayCal = (cal.clone() as Calendar).apply {
+                                  set(Calendar.DAY_OF_MONTH, dNum)
+                              }
+                              val isToday = isCurrentMonth && dNum == todayDay
+                              if (isToday) {
+                                  cellBox.background = createGlassPill(Color.parseColor("#0A84FF"), 6)
+                              }
+
+                              val gregTv = TextView(this).apply {
+                                  text = dNum.toString()
+                                  textSize = if (hybrid) 9f else 9.5f
+                                  gravity = Gravity.CENTER
+                                  typeface = if (isToday) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+                                  setTextColor(if (isToday) Color.WHITE else Color.parseColor("#F1F5F9"))
+                              }
+                              cellBox.addView(gregTv)
+
+                              if (hybrid) {
+                                  val hebDayLetters = getHebrewDayLettersForMillis(dayCal.timeInMillis)
+                                  val hebTv = TextView(this).apply {
+                                      text = hebDayLetters
+                                      textSize = 7.5f
+                                      gravity = Gravity.CENTER
+                                      setTextColor(if (isToday) Color.parseColor("#FEF08A") else Color.parseColor("#FDE68A"))
+                                  }
+                                  cellBox.addView(hebTv)
+                              }
+
+                              cellBox.setOnClickListener {
+                                  val gStr = SimpleDateFormat("EEEE, d/M/yyyy", Locale("he")).format(dayCal.time)
+                                  val hStr = formatFullHebrewDate(dayCal.timeInMillis)
+                                  Toast.makeText(this, "$gStr  |  $hStr", Toast.LENGTH_LONG).show()
                               }
                               dayCounter++
                           }
-                          weekRow.addView(cell)
+                          weekRow.addView(cellBox)
                       }
-                      calendarGridContainer.addView(weekRow)
+                      gridBox.addView(weekRow)
                   }
+              }
+
+              private fun buildSysMonitorWidgetCard(): LinearLayout {
+                  val card = LinearLayout(this).apply {
+                      orientation = LinearLayout.VERTICAL
+                      gravity = Gravity.CENTER_VERTICAL
+                      setPadding(dp(12), dp(10), dp(12), dp(10))
+                      background = createGlassPill(Color.parseColor("#B3161E31"), 16, Color.parseColor("#4486EFAC"))
+                  }
+                  card.addView(TextView(this).apply {
+                      text = "📊 מוניטור מערכת"
+                      setTextColor(Color.parseColor("#86EFAC"))
+                      textSize = 11f
+                      typeface = Typeface.DEFAULT_BOLD
+                  })
+                  val ramView = TextView(this).apply {
+                      text = "RAM: מחשב..."
+                      setTextColor(Color.WHITE)
+                      textSize = 11f
+                      setPadding(0, dp(4), 0, 0)
+                  }
+                  val batView = TextView(this).apply {
+                      text = "סוללה: --%"
+                      setTextColor(Color.parseColor("#CBD5E1"))
+                      textSize = 11f
+                      setPadding(0, dp(2), 0, 0)
+                  }
+                  sysMonitorRamText = ramView
+                  sysMonitorBatText = batView
+                  card.addView(ramView)
+                  card.addView(batView)
+                  return card
+              }
+
+              private fun buildStickyNoteWidgetCard(): LinearLayout {
+                  val card = LinearLayout(this).apply {
+                      orientation = LinearLayout.VERTICAL
+                      setPadding(dp(10), dp(8), dp(10), dp(8))
+                      background = createGlassPill(Color.parseColor("#CC2B2512"), 16, Color.parseColor("#66FDE68A"))
+                  }
+                  card.addView(TextView(this).apply {
+                      text = "📌 פתק דביק (לחיצה ארוכה למחיקה)"
+                      setTextColor(Color.parseColor("#FDE68A"))
+                      textSize = 10f
+                      typeface = Typeface.DEFAULT_BOLD
+                  })
+                  val edit = EditText(this).apply {
+                      hint = "כתוב תזכורת מהירה..."
+                      setHintTextColor(Color.parseColor("#94A3B8"))
+                      setTextColor(Color.WHITE)
+                      textSize = 11f
+                      background = null
+                      setText(prefs.getString("sticky_widget_text", ""))
+                      setOnLongClickListener {
+                          showWidgetContextMenu("stickynote")
+                          true
+                      }
+                      addTextChangedListener(object : TextWatcher {
+                          override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+                          override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                              prefs.edit().putString("sticky_widget_text", s?.toString() ?: "").apply()
+                          }
+                          override fun afterTextChanged(s: Editable?) {}
+                      })
+                  }
+                  card.addView(edit)
+                  return card
+              }
+
+              private fun updateSystemWidgetStats() {
+                  val ramTv = sysMonitorRamText
+                  val batTv = sysMonitorBatText
+                  if (ramTv == null && batTv == null) return
+                  try {
+                      val am = getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
+                      val mi = ActivityManager.MemoryInfo()
+                      am?.getMemoryInfo(mi)
+                      val availMb = mi.availMem / (1024 * 1024)
+                      val totalMb = mi.totalMem / (1024 * 1024)
+                      ramTv?.text = "RAM פנוי: ${availMb}MB / ${totalMb}MB"
+                  } catch (_: Throwable) {
+                  }
+                  val pctStr = if (lastBatteryPct >= 0) "$lastBatteryPct%" else "--%"
+                  val stateStr = if (lastIsCharging) "בטעינה ⚡" else "סוללה"
+                  batTv?.text = "$stateStr: $pctStr"
               }
 
               // ==================== DESKTOP ITEMS & RIGHT-CLICK MENU ====================
@@ -1196,34 +1585,24 @@ jobs:
               }
 
               private fun showDesktopRightClickMenu() {
-                  val showClock = prefs.getBoolean("widget_clock", true)
-                  val showCal = prefs.getBoolean("widget_calendar", true)
                   val options = arrayOf(
-                      "📁 תיקיית קיצורי דרך חדשה",
                       "📘 צור קובץ Word חדש (.docx)",
+                      "📁 תיקיית קיצורי דרך חדשה",
+                      "🧩 הוסף ווידג'ט לדסקטופ...",
                       "📝 פתח פנקס רשימות",
                       "🗂️ פתח סייר קבצים (המחשב שלי)",
-                      if (showClock) "🕒 הסתר ווידג'ט שעון" else "🕒 הצג ווידג'ט שעון",
-                      if (showCal) "📅 הסתר ווידג'ט לוח שנה" else "📅 הצג ווידג'ט לוח שנה",
                       "⚙️ הגדרות WinDesktop"
                   )
                   AlertDialog.Builder(this)
                       .setTitle("אפשרויות שולחן עבודה")
                       .setItems(options) { _, which ->
                           when (which) {
-                              0 -> promptCreateShortcutFolder()
-                              1 -> promptCreateNewWordFile()
-                              2 -> openOrToggleNotepad()
-                              3 -> openOrToggleExplorer()
-                              4 -> {
-                                  prefs.edit().putBoolean("widget_clock", !showClock).apply()
-                                  applyWidgetsVisibility()
-                              }
-                              5 -> {
-                                  prefs.edit().putBoolean("widget_calendar", !showCal).apply()
-                                  applyWidgetsVisibility()
-                              }
-                              6 -> openOrToggleSettingsWindow()
+                              0 -> promptCreateNewWordFile()
+                              1 -> promptCreateShortcutFolder()
+                              2 -> promptAddWidgetDialog()
+                              3 -> openOrToggleNotepad()
+                              4 -> openOrToggleExplorer()
+                              5 -> openOrToggleSettingsWindow()
                           }
                       }
                       .show()
@@ -1534,24 +1913,10 @@ jobs:
                               Intent.FLAG_GRANT_READ_URI_PERMISSION or
                                   Intent.FLAG_GRANT_WRITE_URI_PERMISSION or
                                   Intent.FLAG_ACTIVITY_NEW_TASK or
-                                  Intent.FLAG_ACTIVITY_MULTIPLE_TASK
+                                  Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
                           )
                       }
-                      val options = ActivityOptions.makeBasic()
-                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                          val w = resources.displayMetrics.widthPixels
-                          val h = resources.displayMetrics.heightPixels - dp(56)
-                          options.launchBounds = Rect(dp(16), dp(16), (w * 0.90).toInt(), (h * 0.85).toInt())
-                      }
-                      try {
-                          val method = ActivityOptions::class.java.getMethod(
-                              "setLaunchWindowingMode",
-                              Int::class.javaPrimitiveType
-                          )
-                          method.invoke(options, 5)
-                      } catch (_: Throwable) {
-                      }
-                      startActivity(intent, options.toBundle())
+                      startActivity(intent)
                   } catch (_: Throwable) {
                       Toast.makeText(this, "לא נמצאה אפליקציית Word לפתיחת הקובץ", Toast.LENGTH_SHORT).show()
                   }
@@ -1689,7 +2054,9 @@ jobs:
                               title = "סייר קבצים",
                               icon = null,
                               isMinimized = false,
-                              onToggle = { if (explorerMinimized) restoreExplorer() else minimizeExplorer() },
+                              onToggle = {
+                                  if (explorerMinimized) restoreExplorer() else minimizeExplorer()
+                              },
                               onClose = { closeExplorer() }
                           )
                       )
@@ -1794,7 +2161,7 @@ jobs:
                   val existing = settingsWindow
                   if (existing == null) {
                       val w = minOf(dp(440), (resources.displayMetrics.widthPixels * 0.90).toInt())
-                      val h = minOf(dp(420), (resources.displayMetrics.heightPixels * 0.76).toInt())
+                      val h = minOf(dp(440), (resources.displayMetrics.heightPixels * 0.78).toInt())
 
                       val win = LinearLayout(this).apply {
                           orientation = LinearLayout.VERTICAL
@@ -1841,26 +2208,56 @@ jobs:
                           setPadding(dp(12), dp(10), dp(12), dp(12))
                       }
 
-                      // Card 1: Widgets
                       content.addView(createHyperSettingSwitchCard(
-                          title = "🕒 ווידג'ט שעון דיגיטלי על שולחן העבודה",
-                          subtitle = "תצוגת שעה, שניות ותאריך בראש המסך",
-                          initialChecked = prefs.getBoolean("widget_clock", true)
+                          title = "✡️ לוח שנה משולב (עברי + לועזי)",
+                          subtitle = "הצגת תאריך עברי בגימטריה לצד התאריך הלועזי בווידג'טים",
+                          initialChecked = isHybridCalendarEnabled()
                       ) { checked ->
-                          prefs.edit().putBoolean("widget_clock", checked).apply()
-                          applyWidgetsVisibility()
+                          prefs.edit().putBoolean("hybrid_hebrew_calendar", checked).apply()
+                          renderDesktopWidgets()
+                      })
+
+                      val activeW = getActiveWidgets()
+                      content.addView(createHyperSettingSwitchCard(
+                          title = "🕒 ווידג'ט שעון דיגיטלי",
+                          subtitle = "שעה, שניות ותאריך בראש שולחן העבודה",
+                          initialChecked = activeW.contains("clock")
+                      ) { checked ->
+                          val list = getActiveWidgets()
+                          if (checked && !list.contains("clock")) list.add("clock") else if (!checked) list.remove("clock")
+                          saveActiveWidgets(list)
                       })
 
                       content.addView(createHyperSettingSwitchCard(
                           title = "📅 ווידג'ט לוח שנה חודשי",
                           subtitle = "לוח שנה אינטראקטיבי עם ניווט בין חודשים",
-                          initialChecked = prefs.getBoolean("widget_calendar", true)
+                          initialChecked = activeW.contains("calendar")
                       ) { checked ->
-                          prefs.edit().putBoolean("widget_calendar", checked).apply()
-                          applyWidgetsVisibility()
+                          val list = getActiveWidgets()
+                          if (checked && !list.contains("calendar")) list.add("calendar") else if (!checked) list.remove("calendar")
+                          saveActiveWidgets(list)
                       })
 
-                      // Card 2: Icon size toggle
+                      content.addView(createHyperSettingSwitchCard(
+                          title = "📊 ווידג'ט מוניטור מערכת",
+                          subtitle = "תצוגת זיכרון RAM פנוי ומצב סוללה חי",
+                          initialChecked = activeW.contains("sysmon")
+                      ) { checked ->
+                          val list = getActiveWidgets()
+                          if (checked && !list.contains("sysmon")) list.add("sysmon") else if (!checked) list.remove("sysmon")
+                          saveActiveWidgets(list)
+                      })
+
+                      content.addView(createHyperSettingSwitchCard(
+                          title = "📌 ווידג'ט פתק דביק חי",
+                          subtitle = "כתיבת תזכורות ישירות על שולחן העבודה",
+                          initialChecked = activeW.contains("stickynote")
+                      ) { checked ->
+                          val list = getActiveWidgets()
+                          if (checked && !list.contains("stickynote")) list.add("stickynote") else if (!checked) list.remove("stickynote")
+                          saveActiveWidgets(list)
+                      })
+
                       val currentSize = prefs.getInt("icon_size_dp", 34)
                       content.addView(createHyperSettingSwitchCard(
                           title = "🔍 סמלים קומפקטיים במיוחד (30dp)",
@@ -1871,7 +2268,6 @@ jobs:
                           refreshDesktopGrid()
                       })
 
-                      // Card 3: Quick Actions
                       val actionsCard = LinearLayout(this).apply {
                           orientation = LinearLayout.VERTICAL
                           setPadding(dp(12), dp(10), dp(12), dp(10))
@@ -1912,7 +2308,9 @@ jobs:
                               title = "הגדרות",
                               icon = null,
                               isMinimized = false,
-                              onToggle = { if (settingsMinimized) restoreSettingsWindow() else minimizeSettingsWindow() },
+                              onToggle = {
+                                  if (settingsMinimized) restoreSettingsWindow() else minimizeSettingsWindow()
+                              },
                               onClose = { closeSettingsWindow() }
                           )
                       )
@@ -2038,7 +2436,6 @@ jobs:
                   titleRow.addView(clearAlertsBtn)
                   quickControlsPanel.addView(titleRow)
 
-                  // HyperOS 2x2 Big Rounded Cards
                   val row1 = LinearLayout(this).apply {
                       orientation = LinearLayout.HORIZONTAL
                       layoutParams = LinearLayout.LayoutParams(
@@ -2075,7 +2472,6 @@ jobs:
                   row2.addView(quickTorchCard)
                   quickControlsPanel.addView(row2)
 
-                  // HyperOS Brightness Pill Slider Card
                   val brightnessCard = LinearLayout(this).apply {
                       orientation = LinearLayout.VERTICAL
                       setPadding(dp(12), dp(10), dp(12), dp(10))
@@ -2519,7 +2915,9 @@ jobs:
                               title = "פנקס",
                               icon = null,
                               isMinimized = false,
-                              onToggle = { if (notepadMinimized) restoreNotepad() else minimizeNotepad() },
+                              onToggle = {
+                                  if (notepadMinimized) restoreNotepad() else minimizeNotepad()
+                              },
                               onClose = { closeNotepad() }
                           )
                       )
@@ -2551,22 +2949,8 @@ jobs:
               private fun launchApp(app: AppEntry) {
                   try {
                       val intent = packageManager.getLaunchIntentForPackage(app.packageName) ?: return
-                      intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_MULTIPLE_TASK)
-                      val options = ActivityOptions.makeBasic()
-                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                          val w = resources.displayMetrics.widthPixels
-                          val h = resources.displayMetrics.heightPixels - dp(56)
-                          options.launchBounds = Rect(dp(16), dp(16), (w * 0.88).toInt(), (h * 0.84).toInt())
-                      }
-                      try {
-                          val method = ActivityOptions::class.java.getMethod(
-                              "setLaunchWindowingMode",
-                              Int::class.javaPrimitiveType
-                          )
-                          method.invoke(options, 5)
-                      } catch (_: Throwable) {
-                      }
-                      startActivity(intent, options.toBundle())
+                      intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
+                      startActivity(intent)
 
                       registerTask(
                           TaskWindowItem(
@@ -2575,10 +2959,20 @@ jobs:
                               icon = app.icon,
                               isMinimized = false,
                               onToggle = {
-                                  val relaunch = packageManager.getLaunchIntentForPackage(app.packageName)
-                                  if (relaunch != null) {
-                                      relaunch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                      startActivity(relaunch)
+                                  val current = openTasks[app.packageName]
+                                  if (current != null && !current.isMinimized) {
+                                      updateTaskMinimized(app.packageName, true)
+                                      val home = Intent(this, MainActivity::class.java).apply {
+                                          addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
+                                      }
+                                      startActivity(home)
+                                  } else {
+                                      updateTaskMinimized(app.packageName, false)
+                                      val relaunch = packageManager.getLaunchIntentForPackage(app.packageName)
+                                      if (relaunch != null) {
+                                          relaunch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
+                                          startActivity(relaunch)
+                                      }
                                   }
                               },
                               onClose = { removeTask(app.packageName) }
@@ -2695,11 +3089,16 @@ jobs:
                       val date = SimpleDateFormat("dd/MM", Locale.getDefault()).format(now)
                       clockText.text = "$time\n$date"
                   }
-                  if (::clockWidgetTime.isInitialized) {
-                      clockWidgetTime.text = SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(now)
-                  }
-                  if (::clockWidgetDate.isInitialized) {
-                      clockWidgetDate.text = SimpleDateFormat("EEEE, d MMMM yyyy", Locale("he")).format(now)
+                  clockWidgetTime?.text = SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(now)
+                  clockWidgetDate?.text = SimpleDateFormat("EEEE, d MMMM yyyy", Locale("he")).format(now)
+                  val hebTv = clockWidgetHebrewDate
+                  if (hebTv != null) {
+                      if (isHybridCalendarEnabled()) {
+                          hebTv.visibility = View.VISIBLE
+                          hebTv.text = formatFullHebrewDate(now.time)
+                      } else {
+                          hebTv.visibility = View.GONE
+                      }
                   }
               }
 
