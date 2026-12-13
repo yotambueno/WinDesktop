@@ -62,8 +62,8 @@ jobs:
                   applicationId = "com.example.windesktop"
                   minSdk = 26
                   targetSdk = 34
-                  versionCode = 13
-                  versionName = "3.0"
+                  versionCode = 17
+                  versionName = "5.1"
               }
 
               buildTypes {
@@ -96,7 +96,7 @@ jobs:
           </paths>
           EOF
 
-          # ==================== VECTOR ICONS (WINDOWS 11 / HYPERDROID STYLE) ====================
+          # ==================== WINDOWS 11 FLUENT VECTOR ICONS ====================
 
           cat << 'EOF' > app/src/main/res/drawable/ic_win11_logo.xml
           <vector xmlns:android="http://schemas.android.com/apk/res/android"
@@ -104,10 +104,10 @@ jobs:
               android:height="24dp"
               android:viewportWidth="24"
               android:viewportHeight="24">
-              <path android:fillColor="#38BDF8" android:pathData="M2,2h9.2v9.2H2z"/>
-              <path android:fillColor="#0284C7" android:pathData="M12.8,2H22v9.2h-9.2z"/>
-              <path android:fillColor="#0284C7" android:pathData="M2,12.8h9.2V22H2z"/>
-              <path android:fillColor="#0369A1" android:pathData="M12.8,12.8H22V22h-9.2z"/>
+              <path android:fillColor="#60CDFF" android:pathData="M2.5,2.5h8.8v8.8H2.5z"/>
+              <path android:fillColor="#38BDF8" android:pathData="M12.7,2.5h8.8v8.8h-8.8z"/>
+              <path android:fillColor="#0EA5E9" android:pathData="M2.5,12.7h8.8v8.8H2.5z"/>
+              <path android:fillColor="#0284C7" android:pathData="M12.7,12.7h8.8v8.8h-8.8z"/>
           </vector>
           EOF
 
@@ -117,11 +117,14 @@ jobs:
               android:height="48dp"
               android:viewportWidth="48"
               android:viewportHeight="48">
-              <path android:fillColor="#1E293B" android:pathData="M6,9C6,7.34 7.34,6 9,6H39C40.66,6 42,7.34 42,9V31C42,32.66 40.66,34 39,34H9C7.34,34 6,32.66 6,31V9Z"/>
-              <path android:fillColor="#38BDF8" android:pathData="M9,9H39V30H9V9Z"/>
-              <path android:fillColor="#0284C7" android:pathData="M24,9H39V30H24V9Z"/>
-              <path android:fillColor="#94A3B8" android:pathData="M20,34H28V39H20V34Z"/>
-              <path android:fillColor="#CBD5E1" android:pathData="M14,39H34C35.1,39 36,39.9 36,41H12C12,39.9 12.9,39 14,39Z"/>
+              <path android:fillColor="#1E293B" android:pathData="M5,9C5,6.79 6.79,5 9,5H39C41.21,5 43,6.79 43,9V31C43,33.21 41.21,35 39,35H9C6.79,35 5,33.21 5,31V9Z"/>
+              <path android:fillColor="#0F172A" android:pathData="M7.5,7.5H40.5V32.5H7.5V7.5Z"/>
+              <path android:fillColor="#1D4ED8" android:pathData="M7.5,14C15,10 26,11 40.5,17V32.5H7.5V14Z"/>
+              <path android:fillColor="#38BDF8" android:pathData="M14,26C17,19 25,17 33,20C36,21.5 37,26 33,29C28,32 17,31 14,26Z"/>
+              <path android:fillColor="#7DD3FC" android:pathData="M18,25C20,21 25,20 30,22C32,23 32,26 29,28C26,29.5 20,28.5 18,25Z"/>
+              <path android:fillColor="#64748B" android:pathData="M21,35H27V40H21V35Z"/>
+              <path android:fillColor="#94A3B8" android:pathData="M14,40H34C35.1,40 36,40.9 36,42H12C12,40.9 12.9,40 14,40Z"/>
+              <path android:fillColor="#CBD5E1" android:pathData="M14,40H34V40.8H14V40Z"/>
           </vector>
           EOF
 
@@ -131,10 +134,12 @@ jobs:
               android:height="48dp"
               android:viewportWidth="48"
               android:viewportHeight="48">
-              <path android:fillColor="#D97706" android:pathData="M6,12C6,9.79 7.79,8 10,8H20L24,12H38C40.21,12 42,13.79 42,16V36C42,38.21 40.21,40 38,40H10C7.79,40 6,38.21 6,36V12Z"/>
-              <path android:fillColor="#FBBF24" android:pathData="M6,18H42V36C42,38.21 40.21,40 38,40H10C7.79,40 6,38.21 6,36V18Z"/>
-              <path android:fillColor="#0284C7" android:pathData="M16,26H32V40H16V26Z"/>
-              <path android:fillColor="#38BDF8" android:pathData="M18,26H30V32H18V26Z"/>
+              <path android:fillColor="#D97706" android:pathData="M5,12C5,9.79 6.79,8 9,8H19.5L23.5,12H39C41.21,12 43,13.79 43,16V36C43,38.21 41.21,40 39,40H9C6.79,40 5,38.21 5,36V12Z"/>
+              <path android:fillColor="#F8FAFC" android:pathData="M8,14.5H40V19H8V14.5Z"/>
+              <path android:fillColor="#FBBF24" android:pathData="M5,18C5,16.9 5.9,16 7,16H41C42.1,16 43,16.9 43,18V36C43,38.21 41.21,40 39,40H9C6.79,40 5,38.21 5,36V18Z"/>
+              <path android:fillColor="#FDE68A" android:pathData="M5,17.5C5,16.67 5.67,16 6.5,16H41.5C42.33,16 43,16.67 43,17.5V18.5H5V17.5Z"/>
+              <path android:fillColor="#0284C7" android:pathData="M16,25H32V40H16V25Z"/>
+              <path android:fillColor="#38BDF8" android:pathData="M16,25H32V31H16V25Z"/>
           </vector>
           EOF
 
@@ -144,10 +149,11 @@ jobs:
               android:height="48dp"
               android:viewportWidth="48"
               android:viewportHeight="48">
-              <path android:fillColor="#0284C7" android:pathData="M11,10C11,7.79 12.79,6 15,6H33C35.21,6 37,7.79 37,10V39C37,41.21 35.21,43 33,43H15C12.79,43 11,41.21 11,39V10Z"/>
-              <path android:fillColor="#38BDF8" android:pathData="M11,10C11,7.79 12.79,6 15,6H33C35.21,6 37,7.79 37,10V15H11V10Z"/>
-              <path android:fillColor="#E0F2FE" android:pathData="M16,20H32V22.5H16V20ZM16,26H32V28.5H16V26ZM16,32H26V34.5H16V32Z"/>
-              <path android:fillColor="#0F172A" android:pathData="M16,4H18V9H16V4ZM23,4H25V9H23V4ZM30,4H32V9H30V4Z"/>
+              <path android:fillColor="#0369A1" android:pathData="M12,11C12,8.79 13.79,7 16,7H35C37.21,7 39,8.79 39,11V40C39,42.21 37.21,44 35,44H16C13.79,44 12,42.21 12,40V11Z"/>
+              <path android:fillColor="#F0F9FF" android:pathData="M10,9C10,6.79 11.79,5 14,5H33C35.21,5 37,6.79 37,9V38C37,40.21 35.21,42 33,42H14C11.79,42 10,40.21 10,38V9Z"/>
+              <path android:fillColor="#0EA5E9" android:pathData="M10,9C10,6.79 11.79,5 14,5H33C35.21,5 37,6.79 37,9V14H10V9Z"/>
+              <path android:fillColor="#0284C7" android:pathData="M15,3H17.5V8H15V3ZM22.25,3H24.75V8H22.25V3ZM29.5,3H32V8H29.5V3Z"/>
+              <path android:fillColor="#38BDF8" android:pathData="M15,19H32V21.5H15V19ZM15,25H32V27.5H15V25ZM15,31H25V33.5H15V31Z"/>
           </vector>
           EOF
 
@@ -157,9 +163,9 @@ jobs:
               android:height="48dp"
               android:viewportWidth="48"
               android:viewportHeight="48">
-              <path android:fillColor="#64748B" android:pathData="M21,6H27L28.2,11.2C29.4,11.6 30.5,12.2 31.5,13L36.5,11.2L39.5,16.4L35.4,20C35.6,21.3 35.6,22.7 35.4,24L39.5,27.6L36.5,32.8L31.5,31C30.5,31.8 29.4,32.4 28.2,32.8L27,38H21L19.8,32.8C18.6,32.4 17.5,31.8 16.5,31L11.5,32.8L8.5,27.6L12.6,24C12.4,22.7 12.4,21.3 12.6,20L8.5,16.4L11.5,11.2L16.5,13C17.5,12.2 18.6,11.6 19.8,11.2L21,6Z"/>
-              <path android:fillColor="#CBD5E1" android:pathData="M24,16C20.69,16 18,18.69 18,22C18,25.31 20.69,28 24,28C27.31,28 30,25.31 30,22C30,18.69 27.31,16 24,16Z"/>
-              <path android:fillColor="#1E293B" android:pathData="M24,19C22.34,19 21,20.34 21,22C21,23.66 22.34,25 24,25C25.66,25 27,23.66 27,22C27,20.34 25.66,19 24,19Z"/>
+              <path android:fillColor="#3B82F6" android:pathData="M21.2,5H26.8L28.1,10.4C29.4,10.9 30.6,11.6 31.7,12.5L36.9,10.5L39.8,15.5L35.5,19.3C35.8,20.7 35.8,22.3 35.5,23.7L39.8,27.5L36.9,32.5L31.7,30.5C30.6,31.4 29.4,32.1 28.1,32.6L26.8,38H21.2L19.9,32.6C18.6,32.1 17.4,31.4 16.3,30.5L11.1,32.5L8.2,27.5L12.5,23.7C12.2,22.3 12.2,20.7 12.5,19.3L8.2,15.5L11.1,10.5L16.3,12.5C17.4,11.6 18.6,10.9 19.9,10.4L21.2,5Z"/>
+              <path android:fillColor="#93C5FD" android:pathData="M24,14.5C20.13,14.5 17,17.63 17,21.5C17,25.37 20.13,28.5 24,28.5C27.87,28.5 31,25.37 31,21.5C31,17.63 27.87,14.5 24,14.5Z"/>
+              <path android:fillColor="#0F172A" android:pathData="M24,18C22.07,18 20.5,19.57 20.5,21.5C20.5,23.43 22.07,25 24,25C25.93,25 27.5,23.43 27.5,21.5C27.5,19.57 25.93,18 24,18Z"/>
           </vector>
           EOF
 
@@ -169,9 +175,9 @@ jobs:
               android:height="48dp"
               android:viewportWidth="48"
               android:viewportHeight="48">
-              <path android:fillColor="#2563EB" android:pathData="M6,12C6,9.79 7.79,8 10,8H20L24,12H38C40.21,12 42,13.79 42,16V36C42,38.21 40.21,40 38,40H10C7.79,40 6,38.21 6,36V12Z"/>
-              <path android:fillColor="#60A5FA" android:pathData="M6,17H42V36C42,38.21 40.21,40 38,40H10C7.79,40 6,38.21 6,36V17Z"/>
-              <path android:fillColor="#DBEAFE" android:pathData="M15,23H22V30H15V23ZM26,23H33V30H26V23Z"/>
+              <path android:fillColor="#1D4ED8" android:pathData="M5,12C5,9.79 6.79,8 9,8H19.5L23.5,12H39C41.21,12 43,13.79 43,16V36C43,38.21 41.21,40 39,40H9C6.79,40 5,38.21 5,36V12Z"/>
+              <path android:fillColor="#38BDF8" android:pathData="M5,17.5C5,16.67 5.67,16 6.5,16H41.5C42.33,16 43,16.67 43,17.5V36C43,38.21 41.21,40 39,40H9C6.79,40 5,38.21 5,36V17.5Z"/>
+              <path android:fillColor="#E0F2FE" android:pathData="M14,22.5H21.5V30H14V22.5ZM26.5,22.5H34V30H26.5V22.5Z"/>
           </vector>
           EOF
 
@@ -181,8 +187,8 @@ jobs:
               android:height="14dp"
               android:viewportWidth="16"
               android:viewportHeight="16">
-              <path android:fillColor="#F8FAFC" android:pathData="M2,0H14C15.1,0 16,0.9 16,2V14C16,15.1 15.1,16 14,16H2C0.9,16 0,15.1 0,14V2C0,0.9 0.9,0 2,0Z"/>
-              <path android:fillColor="#0284C7" android:pathData="M5,4H12V11H10V7.4L4.7,12.7L3.3,11.3L8.6,6H5V4Z"/>
+              <path android:fillColor="#F8FAFC" android:pathData="M3,0H13C14.66,0 16,1.34 16,3V13C16,14.66 14.66,16 13,16H3C1.34,16 0,14.66 0,13V3C0,1.34 1.34,0 3,0Z"/>
+              <path android:fillColor="#0284C7" android:pathData="M11,4H4V11H6V7.4L11.3,12.7L12.7,11.3L7.4,6H11V4Z"/>
           </vector>
           EOF
 
@@ -192,12 +198,12 @@ jobs:
               android:height="240dp"
               android:viewportWidth="400"
               android:viewportHeight="240">
-              <path android:fillColor="#070B14" android:pathData="M0,0H400V240H0Z"/>
-              <path android:fillColor="#0D1B3E" android:pathData="M0,40C110,10 260,30 400,95V240H0Z"/>
-              <path android:fillColor="#17387A" android:pathData="M85,175C95,95 165,55 245,70C305,82 330,130 295,180C260,220 145,225 85,175Z"/>
-              <path android:fillColor="#2563EB" android:pathData="M125,165C135,105 190,78 250,92C290,102 305,140 275,175C245,205 165,205 125,165Z"/>
-              <path android:fillColor="#3B82F6" android:pathData="M150,155C160,115 205,98 245,112C270,122 275,152 250,172C225,190 175,185 150,155Z"/>
-              <path android:fillColor="#0A1329" android:pathData="M110,195C165,165 255,170 325,215V240H95Z"/>
+              <path android:fillColor="#060A14" android:pathData="M0,0H400V240H0Z"/>
+              <path android:fillColor="#0B1938" android:pathData="M0,35C120,5 270,25 400,90V240H0Z"/>
+              <path android:fillColor="#163A7D" android:pathData="M80,175C90,90 165,50 248,66C310,78 335,128 298,180C262,222 142,228 80,175Z"/>
+              <path android:fillColor="#2563EB" android:pathData="M122,165C132,102 190,74 252,88C294,98 308,138 278,175C246,206 164,206 122,165Z"/>
+              <path android:fillColor="#38BDF8" android:pathData="M152,155C162,114 206,96 246,110C272,120 276,150 250,170C224,188 176,184 152,155Z"/>
+              <path android:fillColor="#081024" android:pathData="M105,195C165,162 258,168 330,215V240H90Z"/>
           </vector>
           EOF
 
@@ -232,7 +238,7 @@ jobs:
                   android:label="WinDesktop"
                   android:requestLegacyExternalStorage="true"
                   android:resizeableActivity="true"
-                  android:supportsRtl="false"
+                  android:supportsRtl="true"
                   android:theme="@style/Theme.AppCompat.NoActionBar">
 
                   <activity
@@ -378,14 +384,15 @@ jobs:
               private lateinit var startAppsGrid: GridView
               private lateinit var taskbarWindowsBar: LinearLayout
 
-              // HyperDroid System Tray indicators
+              // Windows 11 System Tray indicators
               private lateinit var trayNotifIcon: TextView
               private lateinit var trayDateTimeText: TextView
+              private lateinit var trayLangChip: TextView
               private lateinit var trayBatteryIcon: TextView
               private lateinit var trayVolumeIcon: TextView
               private lateinit var traySignalIcon: TextView
 
-              // HyperOS Control Center
+              // Windows 11 Quick Settings Panel
               private lateinit var quickControlsPanel: LinearLayout
               private lateinit var quickWifiCard: LinearLayout
               private lateinit var quickWifiSub: TextView
@@ -452,16 +459,68 @@ jobs:
                           updateTrayIndicators()
 
                           if (prevPct != -1 && pct <= 15 && !charging) {
-                              addAlert("סוללה נמוכה ($pct%)")
+                              addAlert(tr("סוללה נמוכה ($pct%)", "Low battery ($pct%)"))
                           }
                       }
                   }
               }
 
+              // ==================== LANGUAGE & DIRECTION (DEFAULT: ENGLISH LTR) ====================
+
+              private fun isEnglish(): Boolean {
+                  return prefs.getString("ui_lang", "en") == "en"
+              }
+
+              private fun dir(): Int {
+                  return if (isEnglish()) View.LAYOUT_DIRECTION_LTR else View.LAYOUT_DIRECTION_RTL
+              }
+
+              private fun startGravity(): Int {
+                  return if (isEnglish()) Gravity.LEFT else Gravity.RIGHT
+              }
+
+              private fun endGravity(): Int {
+                  return if (isEnglish()) Gravity.RIGHT else Gravity.LEFT
+              }
+
+              private fun tr(he: String, en: String): String {
+                  return if (isEnglish()) en else he
+              }
+
+              private fun toggleLanguageAndRebuild() {
+                  val nextLang = if (isEnglish()) "he" else "en"
+                  prefs.edit().putString("ui_lang", nextLang).apply()
+
+                  val wasExplorerOpen = explorerWindow != null
+                  val wasNotepadOpen = notepadWindow != null
+                  val wasSettingsOpen = settingsWindow != null
+
+                  closeExplorer()
+                  closeNotepad()
+                  closeSettingsWindow()
+                  closeFolderPopup()
+
+                  window.decorView.layoutDirection = dir()
+                  buildUI()
+
+                  for ((pkg, task) in openTasks.toMap()) {
+                      val app = allApps.find { it.packageName == pkg }
+                      if (app != null) {
+                          openTasks[pkg] = task.copy(title = app.label)
+                      }
+                  }
+                  renderTaskbarWindows()
+
+                  if (wasExplorerOpen) openOrToggleExplorer()
+                  if (wasNotepadOpen) openOrToggleNotepad()
+                  if (wasSettingsOpen) openOrToggleSettingsWindow()
+              }
+
               override fun onCreate(savedInstanceState: Bundle?) {
                   super.onCreate(savedInstanceState)
                   try {
-                      prefs = getSharedPreferences("windesktop_v3_prefs", Context.MODE_PRIVATE)
+                      prefs = getSharedPreferences("windesktop_v51_prefs", Context.MODE_PRIVATE)
+                      window.decorView.layoutDirection = dir()
                       loadInstalledApps()
                       initDefaultDesktopStateIfNeeded()
                       loadShortcutFolders()
@@ -470,7 +529,7 @@ jobs:
                       uiHandler.post(statusRunnable)
                   } catch (e: Throwable) {
                       val errView = TextView(this).apply {
-                          text = "שגיאת אתחול:\n${e.javaClass.simpleName}: ${e.message}"
+                          text = "Init Error:\n${e.javaClass.simpleName}: ${e.message}"
                           setTextColor(Color.WHITE)
                           setBackgroundColor(Color.parseColor("#7F1D1D"))
                           setPadding(32, 48, 32, 48)
@@ -524,7 +583,7 @@ jobs:
                   }
               }
 
-              // ==================== FREEFORM / FULLSCREEN WINDOW LAUNCHER ====================
+              // ==================== FREEFORM / FULLSCREEN & SAMSUNG BUBBLE FIX ====================
 
               private fun isFreeformModeEnabled(): Boolean {
                   return prefs.getBoolean("launch_mode_freeform", true)
@@ -553,9 +612,24 @@ jobs:
                               "setLaunchWindowingMode",
                               Int::class.javaPrimitiveType
                           )
-                          setModeMethod.invoke(options, 5)
+                          setModeMethod.invoke(options, 5) // WINDOWING_MODE_FREEFORM = 5
                       } catch (_: Throwable) {
                       }
+                      options.toBundle()
+                  } catch (_: Throwable) {
+                      null
+                  }
+              }
+
+              private fun buildFullscreenActivityOptions(): Bundle? {
+                  return try {
+                      val options = ActivityOptions.makeBasic()
+                      options.setLaunchBounds(null)
+                      val setModeMethod = ActivityOptions::class.java.getMethod(
+                          "setLaunchWindowingMode",
+                          Int::class.javaPrimitiveType
+                      )
+                      setModeMethod.invoke(options, 1) // WINDOWING_MODE_FULLSCREEN = 1
                       options.toBundle()
                   } catch (_: Throwable) {
                       null
@@ -575,6 +649,32 @@ jobs:
                   startActivity(intent)
               }
 
+              private fun minimizeExternalAppWithoutBubble(targetPackageName: String) {
+                  updateTaskMinimized(targetPackageName, true)
+                  val homeIntent = Intent(this, MainActivity::class.java).apply {
+                      addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
+                  }
+                  val appIntent = packageManager.getLaunchIntentForPackage(targetPackageName)?.apply {
+                      addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
+                  }
+                  val fsBundle = buildFullscreenActivityOptions()
+
+                  if (appIntent != null && fsBundle != null) {
+                      try {
+                          startActivity(appIntent, fsBundle)
+                          uiHandler.postDelayed({
+                              try {
+                                  startActivity(homeIntent)
+                              } catch (_: Throwable) {
+                              }
+                          }, 90)
+                          return
+                      } catch (_: Throwable) {
+                      }
+                  }
+                  startActivity(homeIntent)
+              }
+
               // ==================== WIDGET SIZE MANAGEMENT ====================
 
               private fun getWidgetSizeLevel(): Int {
@@ -586,11 +686,11 @@ jobs:
                   prefs.edit().putInt("widget_size_level", next).apply()
                   renderDesktopWidgets()
                   val label = when (next) {
-                      0 -> "קומפקטי"
-                      1 -> "בינוני"
-                      else -> "גדול"
+                      0 -> tr("קומפקטי", "Compact")
+                      1 -> tr("בינוני", "Medium")
+                      else -> tr("גדול", "Large")
                   }
-                  Toast.makeText(this, "גודל ווידג'טים: $label", Toast.LENGTH_SHORT).show()
+                  Toast.makeText(this, tr("גודל ווידג'טים: $label", "Widget size: $label"), Toast.LENGTH_SHORT).show()
               }
 
               private fun getWidgetHeightDp(): Int {
@@ -604,7 +704,7 @@ jobs:
               // ==================== HEBREW CALENDAR HELPERS ====================
 
               private fun isHybridCalendarEnabled(): Boolean {
-                  return prefs.getBoolean("hybrid_hebrew_calendar", true)
+                  return prefs.getBoolean("hybrid_hebrew_calendar", false)
               }
 
               private fun isHebrewLeapYear(hebrewYear: Int): Boolean {
@@ -717,19 +817,20 @@ jobs:
                   }
               }
 
-              // ==================== PERSISTENCE: WIDGETS, APPS, FOLDERS ====================
+              // ==================== PERSISTENCE: DEFAULT ENGLISH LTR ====================
 
               private fun initDefaultDesktopStateIfNeeded() {
-                  if (prefs.getBoolean("v30_initialized", false)) return
+                  if (prefs.getBoolean("v51_en_default_initialized", false)) return
                   val initialApps = allApps.take(6).map { it.packageName }.toSet()
                   prefs.edit()
                       .putStringSet("desktop_apps", initialApps)
                       .putString("active_widgets_json", """["clock","calendar"]""")
-                      .putBoolean("hybrid_hebrew_calendar", true)
+                      .putString("ui_lang", "en")
+                      .putBoolean("hybrid_hebrew_calendar", false)
                       .putBoolean("launch_mode_freeform", true)
                       .putInt("widget_size_level", 0)
                       .putInt("icon_size_dp", 36)
-                      .putBoolean("v30_initialized", true)
+                      .putBoolean("v51_en_default_initialized", true)
                       .apply()
               }
 
@@ -828,7 +929,11 @@ jobs:
                       if (next == AudioManager.RINGER_MODE_SILENT &&
                           nm != null && !nm.isNotificationPolicyAccessGranted
                       ) {
-                          Toast.makeText(this, "יש לאשר גישת 'אל תפריע' עבור מצב שקט מלא", Toast.LENGTH_SHORT).show()
+                          Toast.makeText(
+                              this,
+                              tr("יש לאשר גישת 'אל תפריע' עבור מצב שקט מלא", "Grant Do Not Disturb access for Silent mode"),
+                              Toast.LENGTH_SHORT
+                          ).show()
                           try {
                               startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                           } catch (_: Throwable) {
@@ -840,7 +945,7 @@ jobs:
                       updateTrayIndicators()
                       refreshQuickControlsUi()
                   } catch (_: Throwable) {
-                      Toast.makeText(this, "לא ניתן לשנות מצב צלצול", Toast.LENGTH_SHORT).show()
+                      Toast.makeText(this, tr("לא ניתן לשנות מצב צלצול", "Unable to change sound mode"), Toast.LENGTH_SHORT).show()
                   }
               }
 
@@ -949,7 +1054,7 @@ jobs:
                       torchEnabled = nextState
                       refreshQuickControlsUi()
                   } catch (_: Throwable) {
-                      Toast.makeText(this, "לא ניתן להפעיל פנס במכשיר זה", Toast.LENGTH_SHORT).show()
+                      Toast.makeText(this, tr("לא ניתן להפעיל פנס במכשיר זה", "Flashlight unavailable"), Toast.LENGTH_SHORT).show()
                   }
               }
 
@@ -957,7 +1062,11 @@ jobs:
                   if (!::trayNotifIcon.isInitialized) return
                   val count = alertsList.size
                   trayNotifIcon.text = if (count > 0) "🔔$count" else "🔔"
-                  trayNotifIcon.setTextColor(if (count > 0) Color.parseColor("#38BDF8") else Color.parseColor("#E2E8F0"))
+                  trayNotifIcon.setTextColor(if (count > 0) Color.parseColor("#60CDFF") else Color.parseColor("#E2E8F0"))
+
+                  if (::trayLangChip.isInitialized) {
+                      trayLangChip.text = if (isEnglish()) "ENG" else "עב"
+                  }
 
                   when (getRingerModeSafe()) {
                       AudioManager.RINGER_MODE_SILENT -> {
@@ -1021,12 +1130,15 @@ jobs:
                   filteredApps = allApps
               }
 
-              // ==================== HYPERDROID WINDOWS 11 DESKTOP UI ====================
+              // ==================== WINDOWS 11 DESKTOP UI (LTR DEFAULT / RTL OPTIONAL) ====================
 
               @SuppressLint("ClickableViewAccessibility")
               private fun buildUI() {
+                  val layoutDir = dir()
+
                   rootLayout = RelativeLayout(this).apply {
-                      setBackgroundColor(Color.parseColor("#070B14"))
+                      layoutDirection = layoutDir
+                      setBackgroundColor(Color.parseColor("#060A14"))
                       setOnClickListener {
                           if (startMenuPanel.visibility == View.VISIBLE) startMenuPanel.visibility = View.GONE
                           if (quickControlsPanel.visibility == View.VISIBLE) quickControlsPanel.visibility = View.GONE
@@ -1038,7 +1150,6 @@ jobs:
                       }
                   }
 
-                  // Windows 11 Dark Bloom Wallpaper Layer
                   val wallpaperView = ImageView(this).apply {
                       setImageResource(R.drawable.ic_win11_wallpaper)
                       scaleType = ImageView.ScaleType.CENTER_CROP
@@ -1051,110 +1162,23 @@ jobs:
                       )
                   )
 
-                  // ==================== WINDOWS 11 / HYPERDROID TASKBAR ====================
+                  // ==================== WINDOWS 11 TASKBAR ====================
                   val taskbarId = 3001
                   val taskbar = LinearLayout(this).apply {
                       id = taskbarId
+                      layoutDirection = layoutDir
                       orientation = LinearLayout.HORIZONTAL
                       gravity = Gravity.CENTER_VERTICAL
-                      setBackgroundColor(Color.parseColor("#EE161922"))
-                      setPadding(dp(8), dp(3), dp(6), dp(3))
+                      setBackgroundColor(Color.parseColor("#F214171F"))
+                      setPadding(dp(8), dp(3), dp(8), dp(3))
                   }
 
-                  // Left System Tray (HyperDroid layout: Bell | Time+Date | Battery | Volume | Signal | Caret)
-                  val trayBox = LinearLayout(this).apply {
-                      orientation = LinearLayout.HORIZONTAL
-                      gravity = Gravity.CENTER_VERTICAL
-                      setPadding(dp(6), dp(3), dp(8), dp(3))
-                      background = createGlassPill(Color.parseColor("#1F2430"), 10, Color.parseColor("#22FFFFFF"))
-                      setOnClickListener {
-                          startMenuPanel.visibility = View.GONE
-                          closeFolderPopup()
-                          toggleQuickControlsPanel()
-                      }
-                  }
-
-                  trayNotifIcon = TextView(this).apply {
-                      text = "🔔"
-                      setTextColor(Color.parseColor("#E2E8F0"))
-                      textSize = 11f
-                      setPadding(dp(2), 0, dp(6), 0)
-                  }
-                  trayDateTimeText = TextView(this).apply {
-                      text = "15:51\n13-12-2026"
-                      setTextColor(Color.WHITE)
-                      textSize = 9.5f
-                      gravity = Gravity.START
-                      setPadding(0, 0, dp(7), 0)
-                  }
-                  trayBatteryIcon = TextView(this).apply {
-                      text = "🔋"
-                      setTextColor(Color.parseColor("#E2E8F0"))
-                      textSize = 11f
-                      setPadding(0, 0, dp(4), 0)
-                  }
-                  trayVolumeIcon = TextView(this).apply {
-                      text = "🔊"
-                      setTextColor(Color.parseColor("#E2E8F0"))
-                      textSize = 11f
-                      setPadding(0, 0, dp(4), 0)
-                  }
-                  traySignalIcon = TextView(this).apply {
-                      text = "📶"
-                      setTextColor(Color.parseColor("#E2E8F0"))
-                      textSize = 11f
-                      setPadding(0, 0, dp(4), 0)
-                  }
-                  val trayCaret = TextView(this).apply {
-                      text = "⌃"
-                      setTextColor(Color.parseColor("#94A3B8"))
-                      textSize = 11f
-                  }
-
-                  trayBox.addView(trayNotifIcon)
-                  trayBox.addView(trayDateTimeText)
-                  trayBox.addView(trayBatteryIcon)
-                  trayBox.addView(trayVolumeIcon)
-                  trayBox.addView(traySignalIcon)
-                  trayBox.addView(trayCaret)
-                  taskbar.addView(trayBox)
-
-                  // Windows 11 Rounded Search Pill ("Search")
-                  val searchPill = LinearLayout(this).apply {
-                      orientation = LinearLayout.HORIZONTAL
-                      gravity = Gravity.CENTER_VERTICAL
-                      setPadding(dp(8), dp(4), dp(10), dp(4))
-                      background = createGlassPill(Color.parseColor("#262B38"), 18, Color.parseColor("#2AFFFFFF"))
-                      layoutParams = LinearLayout.LayoutParams(dp(116), dp(32)).apply {
-                          marginStart = dp(8)
-                      }
-                      setOnClickListener {
-                          openStartMenu(focusSearch = true)
-                      }
-                  }
-                  searchPill.addView(TextView(this).apply {
-                      text = "🌤️"
-                      textSize = 12f
-                      setPadding(0, 0, dp(5), 0)
-                  })
-                  searchPill.addView(TextView(this).apply {
-                      text = "Search"
-                      setTextColor(Color.parseColor("#CBD5E1"))
-                      textSize = 11f
-                      layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-                  })
-                  searchPill.addView(TextView(this).apply {
-                      text = "🔍"
-                      textSize = 11f
-                  })
-                  taskbar.addView(searchPill)
-
-                  // Official Windows 11 4-Square Logo Start Button
+                  // 1. Start Button (Windows 11 Fluent Logo)
                   val winStartBtn = FrameLayout(this).apply {
                       setPadding(dp(7), dp(7), dp(7), dp(7))
-                      background = createGlassPill(Color.parseColor("#232938"), 10, Color.parseColor("#2AFFFFFF"))
+                      background = createGlassPill(Color.parseColor("#242A38"), 10, Color.parseColor("#2EFFFFFF"))
                       layoutParams = LinearLayout.LayoutParams(dp(34), dp(34)).apply {
-                          marginStart = dp(6)
+                          marginEnd = dp(6)
                       }
                       addView(ImageView(this@MainActivity).apply {
                           setImageResource(R.drawable.ic_win11_logo)
@@ -1173,29 +1197,148 @@ jobs:
                   }
                   taskbar.addView(winStartBtn)
 
-                  // Active Floating Windows / Apps Bar
+                  // 2. Windows 11 Rounded Search Pill ("Search" / "חיפוש")
+                  val searchPill = LinearLayout(this).apply {
+                      layoutDirection = layoutDir
+                      orientation = LinearLayout.HORIZONTAL
+                      gravity = Gravity.CENTER_VERTICAL
+                      setPadding(dp(10), dp(4), dp(8), dp(4))
+                      background = createGlassPill(Color.parseColor("#252B38"), 18, Color.parseColor("#2EFFFFFF"))
+                      layoutParams = LinearLayout.LayoutParams(dp(116), dp(32)).apply {
+                          marginEnd = dp(6)
+                      }
+                      setOnClickListener {
+                          openStartMenu(focusSearch = true)
+                      }
+                  }
+                  searchPill.addView(TextView(this).apply {
+                      text = "🔍"
+                      textSize = 11f
+                  })
+                  searchPill.addView(TextView(this).apply {
+                      text = tr("חיפוש", "Search")
+                      setTextColor(Color.parseColor("#E2E8F0"))
+                      textSize = 11f
+                      gravity = startGravity()
+                      setPadding(dp(6), 0, dp(4), 0)
+                      layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                  })
+                  searchPill.addView(TextView(this).apply {
+                      text = "🌤️"
+                      textSize = 12f
+                  })
+                  taskbar.addView(searchPill)
+
+                  // 3. Active Floating Windows / Apps Bar
                   val taskScroll = HorizontalScrollView(this).apply {
+                      layoutDirection = layoutDir
                       isHorizontalScrollBarEnabled = false
                       layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply {
-                          marginStart = dp(6)
-                          marginEnd = dp(4)
+                          marginStart = dp(4)
+                          marginEnd = dp(6)
                       }
                   }
                   taskbarWindowsBar = LinearLayout(this).apply {
+                      layoutDirection = layoutDir
                       orientation = LinearLayout.HORIZONTAL
                       gravity = Gravity.CENTER_VERTICAL
                   }
                   taskScroll.addView(taskbarWindowsBar)
                   taskbar.addView(taskScroll)
 
-                  // Far Right HyperDroid Desktop Peek / Minimize All Button
+                  // 4. Language Indicator Chip (ENG / עב)
+                  trayLangChip = TextView(this).apply {
+                      text = if (isEnglish()) "ENG" else "עב"
+                      setTextColor(Color.parseColor("#60CDFF"))
+                      textSize = 10f
+                      typeface = Typeface.DEFAULT_BOLD
+                      gravity = Gravity.CENTER
+                      setPadding(dp(7), dp(4), dp(7), dp(4))
+                      background = createGlassPill(Color.parseColor("#1E232E"), 8, Color.parseColor("#2EFFFFFF"))
+                      layoutParams = LinearLayout.LayoutParams(
+                          ViewGroup.LayoutParams.WRAP_CONTENT,
+                          dp(30)
+                      ).apply {
+                          marginEnd = dp(4)
+                      }
+                      setOnClickListener { toggleLanguageAndRebuild() }
+                  }
+                  taskbar.addView(trayLangChip)
+
+                  // 5. Windows 11 System Tray
+                  val trayBox = LinearLayout(this).apply {
+                      layoutDirection = layoutDir
+                      orientation = LinearLayout.HORIZONTAL
+                      gravity = Gravity.CENTER_VERTICAL
+                      setPadding(dp(8), dp(3), dp(6), dp(3))
+                      background = createGlassPill(Color.parseColor("#1E232E"), 10, Color.parseColor("#25FFFFFF"))
+                      layoutParams = LinearLayout.LayoutParams(
+                          ViewGroup.LayoutParams.WRAP_CONTENT,
+                          ViewGroup.LayoutParams.WRAP_CONTENT
+                      ).apply {
+                          marginEnd = dp(5)
+                      }
+                      setOnClickListener {
+                          startMenuPanel.visibility = View.GONE
+                          closeFolderPopup()
+                          toggleQuickControlsPanel()
+                      }
+                  }
+
+                  val trayCaret = TextView(this).apply {
+                      text = "⌃"
+                      setTextColor(Color.parseColor("#94A3B8"))
+                      textSize = 11f
+                      setPadding(dp(2), 0, dp(4), 0)
+                  }
+                  traySignalIcon = TextView(this).apply {
+                      text = "📶"
+                      setTextColor(Color.parseColor("#E2E8F0"))
+                      textSize = 11f
+                      setPadding(dp(3), 0, dp(3), 0)
+                  }
+                  trayVolumeIcon = TextView(this).apply {
+                      text = "🔊"
+                      setTextColor(Color.parseColor("#E2E8F0"))
+                      textSize = 11f
+                      setPadding(dp(3), 0, dp(3), 0)
+                  }
+                  trayBatteryIcon = TextView(this).apply {
+                      text = "🔋"
+                      setTextColor(Color.parseColor("#E2E8F0"))
+                      textSize = 11f
+                      setPadding(dp(3), 0, dp(6), 0)
+                  }
+                  trayDateTimeText = TextView(this).apply {
+                      text = "17:00\n12/13/2026"
+                      setTextColor(Color.WHITE)
+                      textSize = 9.5f
+                      gravity = endGravity()
+                      setPadding(dp(2), 0, dp(6), 0)
+                  }
+                  trayNotifIcon = TextView(this).apply {
+                      text = "🔔"
+                      setTextColor(Color.parseColor("#E2E8F0"))
+                      textSize = 11f
+                      setPadding(dp(2), 0, dp(2), 0)
+                  }
+
+                  trayBox.addView(trayCaret)
+                  trayBox.addView(traySignalIcon)
+                  trayBox.addView(trayVolumeIcon)
+                  trayBox.addView(trayBatteryIcon)
+                  trayBox.addView(trayDateTimeText)
+                  trayBox.addView(trayNotifIcon)
+                  taskbar.addView(trayBox)
+
+                  // 6. Show Desktop / Minimize All Button
                   val showDesktopBtn = TextView(this).apply {
                       text = "▭"
-                      setTextColor(Color.parseColor("#93C5FD"))
+                      setTextColor(Color.parseColor("#60CDFF"))
                       textSize = 13f
                       gravity = Gravity.CENTER
-                      background = createGlassPill(Color.parseColor("#222836"), 8, Color.parseColor("#2AFFFFFF"))
-                      layoutParams = LinearLayout.LayoutParams(dp(30), dp(30))
+                      background = createGlassPill(Color.parseColor("#222836"), 8, Color.parseColor("#2EFFFFFF"))
+                      layoutParams = LinearLayout.LayoutParams(dp(28), dp(30))
                       setOnClickListener {
                           startMenuPanel.visibility = View.GONE
                           quickControlsPanel.visibility = View.GONE
@@ -1216,6 +1359,7 @@ jobs:
 
                   // ==================== DESKTOP WORKSPACE ====================
                   val workspaceCol = LinearLayout(this).apply {
+                      layoutDirection = layoutDir
                       orientation = LinearLayout.VERTICAL
                       setOnLongClickListener {
                           showDesktopRightClickMenu()
@@ -1224,6 +1368,7 @@ jobs:
                   }
 
                   widgetsHostContainer = LinearLayout(this).apply {
+                      layoutDirection = layoutDir
                       orientation = LinearLayout.HORIZONTAL
                       setPadding(dp(10), dp(8), dp(10), dp(2))
                       setOnLongClickListener {
@@ -1238,6 +1383,7 @@ jobs:
                   val desktopCols = if (screenWidth > dp(650)) 7 else 5
 
                   desktopGrid = GridView(this).apply {
+                      layoutDirection = layoutDir
                       numColumns = desktopCols
                       verticalSpacing = dp(8)
                       horizontalSpacing = dp(8)
@@ -1288,7 +1434,7 @@ jobs:
                   updateTrayIndicators()
                   refreshDesktopGrid()
                   buildQuickControlsPanel(taskbarId)
-                  buildHyperDroidStartMenu(taskbarId, screenWidth)
+                  buildWindows11StartMenu(taskbarId, screenWidth)
                   renderTaskbarWindows()
                   setContentView(rootLayout)
               }
@@ -1305,36 +1451,67 @@ jobs:
                   }
               }
 
-              // ==================== HYPERDROID START MENU ====================
+              // ==================== WINDOWS 11 START MENU ====================
 
-              private fun buildHyperDroidStartMenu(taskbarId: Int, screenWidth: Int) {
-                  val menuW = minOf(dp(420), (screenWidth * 0.92).toInt())
+              private fun buildWindows11StartMenu(taskbarId: Int, screenWidth: Int) {
+                  val layoutDir = dir()
+                  val menuW = minOf(dp(430), (screenWidth * 0.92).toInt())
 
                   startMenuPanel = LinearLayout(this).apply {
+                      layoutDirection = layoutDir
                       orientation = LinearLayout.VERTICAL
                       visibility = View.GONE
                       elevation = dp(28).toFloat()
-                      background = createGlassPill(Color.parseColor("#F51C1F26"), 18, Color.parseColor("#33FFFFFF"))
+                      background = createGlassPill(Color.parseColor("#F51B1F27"), 18, Color.parseColor("#35FFFFFF"))
                       isClickable = true
                   }
 
                   val bodyBox = LinearLayout(this).apply {
+                      layoutDirection = layoutDir
                       orientation = LinearLayout.VERTICAL
                       setPadding(dp(14), dp(12), dp(14), dp(10))
                   }
 
-                  // Top Row: [ ⌄ Freeform ]  [ ⇅ ]  .........  [ Apps ]
                   val headerRow = LinearLayout(this).apply {
+                      layoutDirection = layoutDir
                       orientation = LinearLayout.HORIZONTAL
                       gravity = Gravity.CENTER_VERTICAL
                   }
+
+                  headerRow.addView(TextView(this).apply {
+                      text = tr("כל האפליקציות", "All Apps")
+                      setTextColor(Color.WHITE)
+                      textSize = 13f
+                      typeface = Typeface.DEFAULT_BOLD
+                  })
+
+                  headerRow.addView(View(this).apply {
+                      layoutParams = LinearLayout.LayoutParams(0, 1, 1f)
+                  })
+
+                  val sortBtn = TextView(this).apply {
+                      text = tr("⇅ מיון", "⇅ Sort")
+                      setTextColor(Color.parseColor("#CBD5E1"))
+                      textSize = 11f
+                      setPadding(dp(8), dp(4), dp(8), dp(4))
+                      background = createGlassPill(Color.parseColor("#252A36"), 8)
+                      layoutParams = LinearLayout.LayoutParams(
+                          ViewGroup.LayoutParams.WRAP_CONTENT,
+                          ViewGroup.LayoutParams.WRAP_CONTENT
+                      ).apply { marginEnd = dp(6) }
+                      setOnClickListener {
+                          sortAscending = !sortAscending
+                          applyStartAppsFilterAndSort(startSearchInput.text?.toString() ?: "")
+                      }
+                  }
+                  headerRow.addView(sortBtn)
 
                   startWindowModeChip = TextView(this).apply {
                       setTextColor(Color.WHITE)
                       textSize = 11f
                       typeface = Typeface.DEFAULT_BOLD
                       setPadding(dp(10), dp(5), dp(10), dp(5))
-                      background = createGlassPill(Color.parseColor("#2A2E39"), 10, Color.parseColor("#22FFFFFF"))
+                      background = createGlassPill(Color.parseColor("#0284C7"), 10, Color.parseColor("#33FFFFFF"))
                       setOnClickListener {
                           val nextFreeform = !isFreeformModeEnabled()
                           prefs.edit().putBoolean("launch_mode_freeform", nextFreeform).apply()
@@ -1343,44 +1520,18 @@ jobs:
                   }
                   updateStartWindowModeChip()
                   headerRow.addView(startWindowModeChip)
-
-                  val sortBtn = TextView(this).apply {
-                      text = "⇅"
-                      setTextColor(Color.parseColor("#CBD5E1"))
-                      textSize = 13f
-                      setPadding(dp(10), dp(4), dp(10), dp(4))
-                      layoutParams = LinearLayout.LayoutParams(
-                          ViewGroup.LayoutParams.WRAP_CONTENT,
-                          ViewGroup.LayoutParams.WRAP_CONTENT
-                      ).apply { marginStart = dp(8) }
-                      setOnClickListener {
-                          sortAscending = !sortAscending
-                          applyStartAppsFilterAndSort(startSearchInput.text?.toString() ?: "")
-                      }
-                  }
-                  headerRow.addView(sortBtn)
-
-                  headerRow.addView(View(this).apply {
-                      layoutParams = LinearLayout.LayoutParams(0, 1, 1f)
-                  })
-
-                  headerRow.addView(TextView(this).apply {
-                      text = "Apps"
-                      setTextColor(Color.WHITE)
-                      textSize = 13f
-                      typeface = Typeface.DEFAULT_BOLD
-                  })
                   bodyBox.addView(headerRow)
 
-                  // Search input inside Start Menu
                   startSearchInput = EditText(this).apply {
-                      hint = "Search apps..."
+                      layoutDirection = layoutDir
+                      gravity = startGravity() or Gravity.CENTER_VERTICAL
+                      hint = tr("הקלד כאן כדי לחפש אפליקציות...", "Type here to search apps...")
                       setHintTextColor(Color.parseColor("#94A3B8"))
                       setTextColor(Color.WHITE)
                       textSize = 12f
                       setSingleLine(true)
-                      setPadding(dp(10), dp(6), dp(10), dp(6))
-                      background = createGlassPill(Color.parseColor("#262A35"), 10, Color.parseColor("#22FFFFFF"))
+                      setPadding(dp(12), dp(7), dp(12), dp(7))
+                      background = createGlassPill(Color.parseColor("#252A36"), 12, Color.parseColor("#30FFFFFF"))
                       layoutParams = LinearLayout.LayoutParams(
                           ViewGroup.LayoutParams.MATCH_PARENT,
                           ViewGroup.LayoutParams.WRAP_CONTENT
@@ -1395,8 +1546,8 @@ jobs:
                   })
                   bodyBox.addView(startSearchInput)
 
-                  // Apps Grid (includes built-in UiNotepad, UiExplorer, UiSettings + installed apps)
                   startAppsGrid = GridView(this).apply {
+                      layoutDirection = layoutDir
                       numColumns = 5
                       verticalSpacing = dp(10)
                       horizontalSpacing = dp(6)
@@ -1425,31 +1576,16 @@ jobs:
                   )
                   startMenuPanel.addView(bodyBox)
 
-                  // HyperDroid Darker Bottom Footer Bar: [ ⏻ ]  ..........  [ This PC (User) ]
                   val footerBar = LinearLayout(this).apply {
+                      layoutDirection = layoutDir
                       orientation = LinearLayout.HORIZONTAL
                       gravity = Gravity.CENTER_VERTICAL
-                      setBackgroundColor(Color.parseColor("#14171D"))
+                      setBackgroundColor(Color.parseColor("#13161D"))
                       setPadding(dp(18), dp(10), dp(18), dp(10))
                   }
 
-                  val powerBtn = TextView(this).apply {
-                      text = "⏻"
-                      setTextColor(Color.WHITE)
-                      textSize = 16f
-                      setPadding(dp(6), dp(2), dp(6), dp(2))
-                      setOnClickListener {
-                          startMenuPanel.visibility = View.GONE
-                          showPowerMenuDialog()
-                      }
-                  }
-                  footerBar.addView(powerBtn)
-
-                  footerBar.addView(View(this).apply {
-                      layoutParams = LinearLayout.LayoutParams(0, 1, 1f)
-                  })
-
                   val userProfileBox = LinearLayout(this).apply {
+                      layoutDirection = layoutDir
                       orientation = LinearLayout.HORIZONTAL
                       gravity = Gravity.CENTER_VERTICAL
                       setOnClickListener {
@@ -1458,19 +1594,36 @@ jobs:
                       }
                   }
                   userProfileBox.addView(TextView(this).apply {
-                      text = "This PC"
-                      setTextColor(Color.parseColor("#E2E8F0"))
-                      textSize = 12f
-                      setPadding(0, 0, dp(8), 0)
-                  })
-                  userProfileBox.addView(TextView(this).apply {
                       text = "👤"
                       textSize = 13f
                       gravity = Gravity.CENTER
-                      background = createGlassPill(Color.parseColor("#CBD5E1"), 14)
+                      background = createGlassPill(Color.parseColor("#38BDF8"), 14)
                       layoutParams = LinearLayout.LayoutParams(dp(26), dp(26))
                   })
+                  userProfileBox.addView(TextView(this).apply {
+                      text = tr("מחשב זה", "This PC")
+                      setTextColor(Color.parseColor("#F1F5F9"))
+                      textSize = 12f
+                      typeface = Typeface.DEFAULT_BOLD
+                      setPadding(dp(8), 0, dp(8), 0)
+                  })
                   footerBar.addView(userProfileBox)
+
+                  footerBar.addView(View(this).apply {
+                      layoutParams = LinearLayout.LayoutParams(0, 1, 1f)
+                  })
+
+                  val powerBtn = TextView(this).apply {
+                      text = "⏻"
+                      setTextColor(Color.WHITE)
+                      textSize = 16f
+                      setPadding(dp(8), dp(2), dp(8), dp(2))
+                      setOnClickListener {
+                          startMenuPanel.visibility = View.GONE
+                          showPowerMenuDialog()
+                      }
+                  }
+                  footerBar.addView(powerBtn)
 
                   startMenuPanel.addView(footerBar)
 
@@ -1487,9 +1640,9 @@ jobs:
               private fun updateStartWindowModeChip() {
                   if (!::startWindowModeChip.isInitialized) return
                   startWindowModeChip.text = if (isFreeformModeEnabled()) {
-                      "⌄  Freeform"
+                      tr("⌄  חלון צף", "⌄  Freeform")
                   } else {
-                      "⌄  Fullscreen"
+                      tr("⌄  מסך מלא", "⌄  Fullscreen")
                   }
               }
 
@@ -1498,7 +1651,7 @@ jobs:
                   result.add(
                       DesktopItem(
                           id = "builtin.notepad",
-                          title = "UiNotepad",
+                          title = tr("פנקס רשימות", "Notepad"),
                           type = DesktopItemType.BUILTIN_NOTEPAD,
                           icon = ContextCompat.getDrawable(this, R.drawable.ic_ui_notepad)
                       )
@@ -1506,7 +1659,7 @@ jobs:
                   result.add(
                       DesktopItem(
                           id = "builtin.explorer",
-                          title = "UiExplorer",
+                          title = tr("סייר הקבצים", "File Explorer"),
                           type = DesktopItemType.BUILTIN_EXPLORER,
                           icon = ContextCompat.getDrawable(this, R.drawable.ic_ui_explorer)
                       )
@@ -1514,7 +1667,7 @@ jobs:
                   result.add(
                       DesktopItem(
                           id = "builtin.settings",
-                          title = "UiSettings",
+                          title = tr("הגדרות", "Settings"),
                           type = DesktopItemType.BUILTIN_SETTINGS,
                           icon = ContextCompat.getDrawable(this, R.drawable.ic_ui_settings)
                       )
@@ -1551,17 +1704,19 @@ jobs:
 
               private fun showPowerMenuDialog() {
                   val opts = arrayOf(
-                      "🏠 החלף לאנצ'ר ברירת מחדל (יציאה משולחן העבודה)",
-                      "⚙️ הגדרות WinDesktop",
-                      "📱 הגדרות מערכת אנדרואיד"
+                      tr("🏠 החלף לאנצ'ר ברירת מחדל (יציאה משולחן העבודה)", "🏠 Switch Default Launcher (Exit Desktop)"),
+                      tr("🌐 החלף שפה (עברית / English)", "🌐 Switch Language (Hebrew / English)"),
+                      tr("⚙️ הגדרות Windows 11", "⚙️ Windows 11 Settings"),
+                      tr("📱 הגדרות מערכת אנדרואיד", "📱 Android System Settings")
                   )
                   AlertDialog.Builder(this)
-                      .setTitle("אפשרויות הפעלה - This PC")
+                      .setTitle(tr("אפשרויות הפעלה - מחשב זה", "Power Options - This PC"))
                       .setItems(opts) { _, which ->
                           when (which) {
                               0 -> openDefaultLauncherPicker()
-                              1 -> openOrToggleSettingsWindow()
-                              2 -> startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                              1 -> toggleLanguageAndRebuild()
+                              2 -> openOrToggleSettingsWindow()
+                              3 -> startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                           }
                       }
                       .show()
@@ -1571,10 +1726,10 @@ jobs:
 
               private fun getWidgetDisplayName(key: String): String {
                   return when (key) {
-                      "clock" -> "שעון דיגיטלי (עברי + לועזי)"
-                      "calendar" -> "לוח שנה משולב (עברי + לועזי)"
-                      "sysmon" -> "מוניטור מערכת (RAM/סוללה)"
-                      "stickynote" -> "פתק דביק חי"
+                      "clock" -> tr("שעון דיגיטלי", "Digital Clock")
+                      "calendar" -> tr("לוח שנה חודשי", "Monthly Calendar")
+                      "sysmon" -> tr("מוניטור מערכת (זיכרון וסוללה)", "System Monitor (RAM & Battery)")
+                      "stickynote" -> tr("פתק דביק חי", "Live Sticky Note")
                       else -> key
                   }
               }
@@ -1629,7 +1784,7 @@ jobs:
               private fun createResizeCornerButton(): TextView {
                   return TextView(this).apply {
                       text = "⤢"
-                      setTextColor(Color.parseColor("#93C5FD"))
+                      setTextColor(Color.parseColor("#60CDFF"))
                       textSize = 11f
                       setPadding(dp(5), dp(1), dp(5), dp(1))
                       background = createGlassPill(Color.parseColor("#252B38"), 6)
@@ -1640,27 +1795,27 @@ jobs:
               private fun showWidgetContextMenu(widgetKey: String) {
                   val label = getWidgetDisplayName(widgetKey)
                   val sizeLabel = when (getWidgetSizeLevel()) {
-                      0 -> "קומפקטי"
-                      1 -> "בינוני"
-                      else -> "גדול"
+                      0 -> tr("קומפקטי", "Compact")
+                      1 -> tr("בינוני", "Medium")
+                      else -> tr("גדול", "Large")
                   }
                   val options = mutableListOf(
-                      "⤢ שנה גודל ווידג'טים (נוכחי: $sizeLabel)",
-                      "🗑️ מחק ווידג'ט זה ($label)",
-                      "➕ הוסף ווידג'ט נוסף לדסקטופ..."
+                      tr("⤢ שנה גודל ווידג'טים (נוכחי: $sizeLabel)", "⤢ Resize Widgets (Current: $sizeLabel)"),
+                      tr("🗑️ מחק ווידג'ט זה ($label)", "🗑️ Remove Widget ($label)"),
+                      tr("➕ הוסף ווידג'ט נוסף לדסקטופ...", "➕ Add Another Widget...")
                   )
                   if (widgetKey == "calendar" || widgetKey == "clock") {
                       val modeToggle = if (isHybridCalendarEnabled()) {
-                          "🌐 עבור לתצוגה לועזית בלבד"
+                          tr("🌐 הסתר לוח שנה עברי", "🌐 Hide Hebrew Calendar")
                       } else {
-                          "✡️ הפעל לוח משולב עברי–לועזי"
+                          tr("✡️ הוסף לוח שנה עברי (משולב)", "✡️ Add Hebrew Calendar (Hybrid)")
                       }
                       options.add(modeToggle)
                   }
-                  options.add("📋 תפריט שולחן עבודה מלא")
+                  options.add(tr("📋 תפריט שולחן עבודה מלא", "📋 Full Desktop Menu"))
 
                   AlertDialog.Builder(this)
-                      .setTitle("ניהול ווידג'ט: $label")
+                      .setTitle(tr("ניהול ווידג'ט: $label", "Manage Widget: $label"))
                       .setItems(options.toTypedArray()) { _, which ->
                           when (which) {
                               0 -> cycleWidgetSizeLevel()
@@ -1668,7 +1823,7 @@ jobs:
                                   val list = getActiveWidgets()
                                   list.remove(widgetKey)
                                   saveActiveWidgets(list)
-                                  Toast.makeText(this, "הווידג'ט הוסר", Toast.LENGTH_SHORT).show()
+                                  Toast.makeText(this, tr("הווידג'ט הוסר", "Widget removed"), Toast.LENGTH_SHORT).show()
                               }
                               2 -> promptAddWidgetDialog()
                               3 -> {
@@ -1691,12 +1846,12 @@ jobs:
                   val current = getActiveWidgets()
                   val missing = allAvailable.filter { !current.contains(it) }
                   if (missing.isEmpty()) {
-                      Toast.makeText(this, "כל הווידג'טים הזמינים כבר מוצגים על הדסקטופ", Toast.LENGTH_SHORT).show()
+                      Toast.makeText(this, tr("כל הווידג'טים הזמינים כבר מוצגים", "All available widgets are already shown"), Toast.LENGTH_SHORT).show()
                       return
                   }
                   val titles = missing.map { getWidgetDisplayName(it) }.toTypedArray()
                   AlertDialog.Builder(this)
-                      .setTitle("בחר ווידג'ט להוספה")
+                      .setTitle(tr("בחר ווידג'ט להוספה", "Select Widget to Add"))
                       .setItems(titles) { _, idx ->
                           val list = getActiveWidgets()
                           list.add(missing[idx])
@@ -1706,18 +1861,21 @@ jobs:
               }
 
               private fun buildClockWidgetCard(sizeLevel: Int): LinearLayout {
+                  val layoutDir = dir()
                   val pad = if (sizeLevel == 0) dp(8) else dp(11)
                   val card = LinearLayout(this).apply {
+                      layoutDirection = layoutDir
                       orientation = LinearLayout.VERTICAL
                       setPadding(pad, dp(6), pad, dp(6))
-                      background = createGlassPill(Color.parseColor("#CC191D26"), 14, Color.parseColor("#2AFFFFFF"))
+                      background = createGlassPill(Color.parseColor("#D9181C26"), 14, Color.parseColor("#2EFFFFFF"))
                   }
                   val topRow = LinearLayout(this).apply {
+                      layoutDirection = layoutDir
                       orientation = LinearLayout.HORIZONTAL
                       gravity = Gravity.CENTER_VERTICAL
                   }
                   val tView = TextView(this).apply {
-                      text = "15:51:00"
+                      text = "17:00:00"
                       setTextColor(Color.WHITE)
                       textSize = when (sizeLevel) {
                           0 -> 17f
@@ -1725,6 +1883,7 @@ jobs:
                           else -> 24f
                       }
                       typeface = Typeface.DEFAULT_BOLD
+                      gravity = startGravity()
                       layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
                   }
                   topRow.addView(tView)
@@ -1732,8 +1891,9 @@ jobs:
 
                   val dView = TextView(this).apply {
                       text = ""
-                      setTextColor(Color.parseColor("#93C5FD"))
+                      setTextColor(Color.parseColor("#60CDFF"))
                       textSize = if (sizeLevel == 0) 10f else 11f
+                      gravity = startGravity()
                       maxLines = 1
                       ellipsize = TextUtils.TruncateAt.END
                       setPadding(0, dp(2), 0, 0)
@@ -1743,6 +1903,7 @@ jobs:
                       setTextColor(Color.parseColor("#FDE68A"))
                       textSize = if (sizeLevel == 0) 10f else 11f
                       typeface = Typeface.DEFAULT_BOLD
+                      gravity = startGravity()
                       maxLines = 1
                       ellipsize = TextUtils.TruncateAt.END
                       setPadding(0, dp(1), 0, 0)
@@ -1758,13 +1919,16 @@ jobs:
               }
 
               private fun buildCalendarWidgetCard(sizeLevel: Int): LinearLayout {
+                  val layoutDir = dir()
                   val card = LinearLayout(this).apply {
+                      layoutDirection = layoutDir
                       orientation = LinearLayout.VERTICAL
                       setPadding(dp(8), dp(5), dp(8), dp(5))
-                      background = createGlassPill(Color.parseColor("#CC191D26"), 14, Color.parseColor("#2AFFFFFF"))
+                      background = createGlassPill(Color.parseColor("#D9181C26"), 14, Color.parseColor("#2EFFFFFF"))
                   }
 
                   val calTop = LinearLayout(this).apply {
+                      layoutDirection = layoutDir
                       orientation = LinearLayout.HORIZONTAL
                       gravity = Gravity.CENTER_VERTICAL
                   }
@@ -1795,26 +1959,27 @@ jobs:
                       layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
                   }
                   val gridBox = LinearLayout(this).apply {
+                      layoutDirection = layoutDir
                       orientation = LinearLayout.VERTICAL
                       setPadding(0, dp(2), 0, 0)
                   }
                   gridScroll.addView(gridBox)
 
                   val prevBtn = TextView(this).apply {
-                      text = "◀"
-                      setTextColor(Color.parseColor("#93C5FD"))
+                      text = if (isEnglish()) "◀" else "▶"
+                      setTextColor(Color.parseColor("#60CDFF"))
                       textSize = 10f
-                      setPadding(dp(3), dp(1), dp(4), dp(1))
+                      setPadding(dp(4), dp(1), dp(4), dp(1))
                       setOnClickListener {
                           calendarMonthOffset--
                           populateCalendarBox(headerLabel, hebrewHeaderLabel, gridBox, sizeLevel)
                       }
                   }
                   val nextBtn = TextView(this).apply {
-                      text = "▶"
-                      setTextColor(Color.parseColor("#93C5FD"))
+                      text = if (isEnglish()) "▶" else "◀"
+                      setTextColor(Color.parseColor("#60CDFF"))
                       textSize = 10f
-                      setPadding(dp(4), dp(1), dp(3), dp(1))
+                      setPadding(dp(4), dp(1), dp(4), dp(1))
                       setOnClickListener {
                           calendarMonthOffset++
                           populateCalendarBox(headerLabel, hebrewHeaderLabel, gridBox, sizeLevel)
@@ -1838,13 +2003,15 @@ jobs:
                   sizeLevel: Int
               ) {
                   gridBox.removeAllViews()
+                  val layoutDir = dir()
                   val hybrid = isHybridCalendarEnabled()
                   val now = Calendar.getInstance()
                   val cal = Calendar.getInstance().apply {
                       set(Calendar.DAY_OF_MONTH, 1)
                       add(Calendar.MONTH, calendarMonthOffset)
                   }
-                  headerLabel.text = SimpleDateFormat("MMMM yyyy", Locale("he")).format(cal.time)
+                  val loc = if (isEnglish()) Locale.ENGLISH else Locale("he")
+                  headerLabel.text = SimpleDateFormat("MMMM yyyy", loc).format(cal.time)
                   if (hybrid) {
                       hebrewHeaderLabel.visibility = View.VISIBLE
                       hebrewHeaderLabel.text = getHebrewHeaderForGregorianMonth(cal)
@@ -1852,8 +2019,15 @@ jobs:
                       hebrewHeaderLabel.visibility = View.GONE
                   }
 
-                  val dayNames = listOf("א", "ב", "ג", "ד", "ה", "ו", "ש")
-                  val headerRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+                  val dayNames = if (isEnglish()) {
+                      listOf("Su", "Mo", "Tu", "We", "Th", "Fr", "Sa")
+                  } else {
+                      listOf("א׳", "ב׳", "ג׳", "ד׳", "ה׳", "ו׳", "ש׳")
+                  }
+                  val headerRow = LinearLayout(this).apply {
+                      layoutDirection = layoutDir
+                      orientation = LinearLayout.HORIZONTAL
+                  }
                   for (d in dayNames) {
                       headerRow.addView(TextView(this).apply {
                           text = d
@@ -1874,7 +2048,10 @@ jobs:
                   var dayCounter = 1
                   for (week in 0 until 6) {
                       if (dayCounter > maxDays) break
-                      val weekRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+                      val weekRow = LinearLayout(this).apply {
+                          layoutDirection = layoutDir
+                          orientation = LinearLayout.HORIZONTAL
+                      }
                       for (dow in 0 until 7) {
                           val cellBox = LinearLayout(this).apply {
                               orientation = if (sizeLevel == 0) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
@@ -1918,9 +2095,13 @@ jobs:
                               }
 
                               cellBox.setOnClickListener {
-                                  val gStr = SimpleDateFormat("EEEE, d/M/yyyy", Locale("he")).format(dayCal.time)
-                                  val hStr = formatFullHebrewDate(dayCal.timeInMillis)
-                                  Toast.makeText(this, "$gStr  |  $hStr", Toast.LENGTH_LONG).show()
+                                  val gStr = SimpleDateFormat("EEEE, d/M/yyyy", loc).format(dayCal.time)
+                                  val msg = if (hybrid) {
+                                      "$gStr  |  ${formatFullHebrewDate(dayCal.timeInMillis)}"
+                                  } else {
+                                      gStr
+                                  }
+                                  Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
                               }
                               dayCounter++
                           }
@@ -1931,35 +2112,41 @@ jobs:
               }
 
               private fun buildSysMonitorWidgetCard(sizeLevel: Int): LinearLayout {
+                  val layoutDir = dir()
                   val card = LinearLayout(this).apply {
+                      layoutDirection = layoutDir
                       orientation = LinearLayout.VERTICAL
                       setPadding(dp(9), dp(6), dp(9), dp(6))
-                      background = createGlassPill(Color.parseColor("#CC191D26"), 14, Color.parseColor("#2AFFFFFF"))
+                      background = createGlassPill(Color.parseColor("#D9181C26"), 14, Color.parseColor("#2EFFFFFF"))
                   }
                   val topRow = LinearLayout(this).apply {
+                      layoutDirection = layoutDir
                       orientation = LinearLayout.HORIZONTAL
                       gravity = Gravity.CENTER_VERTICAL
                   }
                   topRow.addView(TextView(this).apply {
-                      text = "System Monitor"
-                      setTextColor(Color.parseColor("#38BDF8"))
+                      text = tr("מוניטור מערכת", "System Monitor")
+                      setTextColor(Color.parseColor("#60CDFF"))
                       textSize = if (sizeLevel == 0) 10f else 11f
                       typeface = Typeface.DEFAULT_BOLD
+                      gravity = startGravity()
                       layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
                   })
                   topRow.addView(createResizeCornerButton())
                   card.addView(topRow)
 
                   val ramView = TextView(this).apply {
-                      text = "RAM: ..."
+                      text = tr("זיכרון פנוי: ...", "RAM: ...")
                       setTextColor(Color.WHITE)
                       textSize = if (sizeLevel == 0) 10f else 11f
+                      gravity = startGravity()
                       setPadding(0, dp(3), 0, 0)
                   }
                   val batView = TextView(this).apply {
-                      text = "Battery: --%"
+                      text = tr("סוללה: --%", "Battery: --%")
                       setTextColor(Color.parseColor("#CBD5E1"))
                       textSize = if (sizeLevel == 0) 10f else 11f
+                      gravity = startGravity()
                       setPadding(0, dp(2), 0, 0)
                   }
                   sysMonitorRamText = ramView
@@ -1970,27 +2157,33 @@ jobs:
               }
 
               private fun buildStickyNoteWidgetCard(sizeLevel: Int): LinearLayout {
+                  val layoutDir = dir()
                   val card = LinearLayout(this).apply {
+                      layoutDirection = layoutDir
                       orientation = LinearLayout.VERTICAL
                       setPadding(dp(8), dp(5), dp(8), dp(5))
-                      background = createGlassPill(Color.parseColor("#CC1F2430"), 14, Color.parseColor("#4438BDF8"))
+                      background = createGlassPill(Color.parseColor("#D91E2430"), 14, Color.parseColor("#4460CDFF"))
                   }
                   val topRow = LinearLayout(this).apply {
+                      layoutDirection = layoutDir
                       orientation = LinearLayout.HORIZONTAL
                       gravity = Gravity.CENTER_VERTICAL
                   }
                   topRow.addView(TextView(this).apply {
-                      text = "Sticky Note"
-                      setTextColor(Color.parseColor("#38BDF8"))
+                      text = tr("פתק דביק", "Sticky Note")
+                      setTextColor(Color.parseColor("#60CDFF"))
                       textSize = 10f
                       typeface = Typeface.DEFAULT_BOLD
+                      gravity = startGravity()
                       layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
                   })
                   topRow.addView(createResizeCornerButton())
                   card.addView(topRow)
 
                   val edit = EditText(this).apply {
-                      hint = "כתוב תזכורת..."
+                      layoutDirection = layoutDir
+                      gravity = Gravity.TOP or startGravity()
+                      hint = tr("כתוב תזכורת...", "Write a note...")
                       setHintTextColor(Color.parseColor("#94A3B8"))
                       setTextColor(Color.WHITE)
                       textSize = if (sizeLevel == 0) 10.5f else 12f
@@ -2023,11 +2216,11 @@ jobs:
                       am?.getMemoryInfo(mi)
                       val availMb = mi.availMem / (1024 * 1024)
                       val totalMb = mi.totalMem / (1024 * 1024)
-                      ramTv?.text = "RAM: ${availMb}/${totalMb}MB"
+                      ramTv?.text = tr("זיכרון: ${availMb}/${totalMb}MB", "RAM: ${availMb}/${totalMb}MB")
                   } catch (_: Throwable) {
                   }
                   val pctStr = if (lastBatteryPct >= 0) "$lastBatteryPct%" else "--%"
-                  val stateStr = if (lastIsCharging) "Charging ⚡" else "Battery"
+                  val stateStr = if (lastIsCharging) tr("בטעינה ⚡", "Charging ⚡") else tr("סוללה", "Battery")
                   batTv?.text = "$stateStr: $pctStr"
               }
 
@@ -2040,7 +2233,7 @@ jobs:
                   items.add(
                       DesktopItem(
                           id = "builtin.explorer",
-                          title = "This PC",
+                          title = tr("מחשב זה", "This PC"),
                           type = DesktopItemType.BUILTIN_EXPLORER,
                           icon = ContextCompat.getDrawable(this, R.drawable.ic_this_pc)
                       )
@@ -2048,7 +2241,7 @@ jobs:
                   items.add(
                       DesktopItem(
                           id = "builtin.notepad",
-                          title = "UiNotepad",
+                          title = tr("פנקס רשימות", "Notepad"),
                           type = DesktopItemType.BUILTIN_NOTEPAD,
                           icon = ContextCompat.getDrawable(this, R.drawable.ic_ui_notepad)
                       )
@@ -2056,7 +2249,7 @@ jobs:
                   items.add(
                       DesktopItem(
                           id = "builtin.settings",
-                          title = "UiSettings",
+                          title = tr("הגדרות", "Settings"),
                           type = DesktopItemType.BUILTIN_SETTINGS,
                           icon = ContextCompat.getDrawable(this, R.drawable.ic_ui_settings)
                       )
@@ -2121,25 +2314,27 @@ jobs:
 
               private fun showDesktopRightClickMenu() {
                   val options = arrayOf(
-                      "📘 צור קובץ Word חדש (.docx)",
-                      "📁 תיקיית קיצורי דרך חדשה",
-                      "🧩 הוסף ווידג'ט לדסקטופ...",
-                      "⤢ שנה גודל ווידג'טים",
-                      "📝 פתח UiNotepad",
-                      "🖥️ פתח This PC (סייר קבצים)",
-                      "⚙️ פתח UiSettings"
+                      tr("📘 צור קובץ Word חדש (.docx)", "📘 New Word Document (.docx)"),
+                      tr("📁 תיקיית קיצורי דרך חדשה", "📁 New Shortcut Folder"),
+                      tr("🧩 הוסף ווידג'ט לשולחן העבודה...", "🧩 Add Desktop Widget..."),
+                      tr("⤢ שנה גודל ווידג'טים", "⤢ Resize Widgets"),
+                      tr("🌐 החלף שפה (עברית / English)", "🌐 Switch Language (Hebrew / English)"),
+                      tr("📝 פתח פנקס רשימות", "📝 Open Notepad"),
+                      tr("🖥️ פתח מחשב זה (סייר הקבצים)", "🖥️ Open This PC (File Explorer)"),
+                      tr("⚙️ פתח הגדרות", "⚙️ Open Settings")
                   )
                   AlertDialog.Builder(this)
-                      .setTitle("אפשרויות שולחן עבודה")
+                      .setTitle(tr("אפשרויות שולחן עבודה", "Desktop Options"))
                       .setItems(options) { _, which ->
                           when (which) {
                               0 -> promptCreateNewWordFile()
                               1 -> promptCreateShortcutFolder()
                               2 -> promptAddWidgetDialog()
                               3 -> cycleWidgetSizeLevel()
-                              4 -> openOrToggleNotepad()
-                              5 -> openOrToggleExplorer()
-                              6 -> openOrToggleSettingsWindow()
+                              4 -> toggleLanguageAndRebuild()
+                              5 -> openOrToggleNotepad()
+                              6 -> openOrToggleExplorer()
+                              7 -> openOrToggleSettingsWindow()
                           }
                       }
                       .show()
@@ -2147,11 +2342,11 @@ jobs:
 
               private fun showDesktopAppContextMenu(item: DesktopItem) {
                   val options = mutableListOf(
-                      "🪟 פתח בחלון צף",
-                      "🗑️ הסר משולחן העבודה"
+                      tr("🪟 פתח בחלון צף", "🪟 Open in Floating Window"),
+                      tr("🗑️ הסר משולחן העבודה", "🗑️ Remove from Desktop")
                   )
                   if (shortcutFolders.isNotEmpty()) {
-                      options.add("📁 הוסף לתיקיית קיצורי דרך...")
+                      options.add(tr("📁 הוסף לתיקיית קיצורי דרך...", "📁 Add to Shortcut Folder..."))
                   }
                   AlertDialog.Builder(this)
                       .setTitle(item.title)
@@ -2162,7 +2357,7 @@ jobs:
                                   val set = getDesktopAppPackages()
                                   set.remove(item.packageName)
                                   saveDesktopAppPackages(set)
-                                  Toast.makeText(this, "הוסר משולחן העבודה", Toast.LENGTH_SHORT).show()
+                                  Toast.makeText(this, tr("הוסר משולחן העבודה", "Removed from desktop"), Toast.LENGTH_SHORT).show()
                               }
                               2 -> promptAddAppToFolder(item.packageName)
                           }
@@ -2172,30 +2367,32 @@ jobs:
 
               private fun promptCreateShortcutFolder() {
                   val input = EditText(this).apply {
-                      hint = "שם התיקייה (לדוגמה: עבודה / לימודים)"
+                      layoutDirection = dir()
+                      gravity = startGravity()
+                      hint = tr("שם התיקייה (לדוגמה: עבודה / לימודים)", "Folder name (e.g., Work / Study)")
                       setSingleLine(true)
                   }
                   AlertDialog.Builder(this)
-                      .setTitle("יצירת תיקיית קיצורי דרך")
+                      .setTitle(tr("יצירת תיקיית קיצורי דרך", "Create Shortcut Folder"))
                       .setView(input)
-                      .setPositiveButton("צור") { _, _ ->
-                          val name = input.text.toString().trim().ifEmpty { "New Folder" }
+                      .setPositiveButton(tr("צור", "Create")) { _, _ ->
+                          val name = input.text.toString().trim().ifEmpty { tr("תיקייה חדשה", "New Folder") }
                           val id = "folder_${System.currentTimeMillis()}"
                           shortcutFolders.add(ShortcutFolder(id, name, mutableListOf()))
                           saveShortcutFolders()
                           openShortcutFolderPopup(id)
                       }
-                      .setNegativeButton("ביטול", null)
+                      .setNegativeButton(tr("ביטול", "Cancel"), null)
                       .show()
               }
 
               private fun showFolderContextMenu(folderId: String) {
                   val folder = shortcutFolders.find { it.id == folderId } ?: return
                   val options = arrayOf(
-                      "📂 פתח תיקייה",
-                      "➕ הוסף אפליקציות לתיקייה",
-                      "✏️ שנה שם תיקייה",
-                      "🗑️ מחק תיקייה"
+                      tr("📂 פתח תיקייה", "📂 Open Folder"),
+                      tr("➕ הוסף אפליקציות לתיקייה", "➕ Add Apps to Folder"),
+                      tr("✏️ שנה שם תיקייה", "✏️ Rename Folder"),
+                      tr("🗑️ מחק תיקייה", "🗑️ Delete Folder")
                   )
                   AlertDialog.Builder(this)
                       .setTitle(folder.name)
@@ -2204,11 +2401,15 @@ jobs:
                               0 -> openShortcutFolderPopup(folderId)
                               1 -> promptPickAppsForFolder(folder)
                               2 -> {
-                                  val input = EditText(this).apply { setText(folder.name) }
+                                  val input = EditText(this).apply {
+                                      layoutDirection = dir()
+                                      gravity = startGravity()
+                                      setText(folder.name)
+                                  }
                                   AlertDialog.Builder(this)
-                                      .setTitle("שינוי שם תיקייה")
+                                      .setTitle(tr("שינוי שם תיקייה", "Rename Folder"))
                                       .setView(input)
-                                      .setPositiveButton("שמור") { _, _ ->
+                                      .setPositiveButton(tr("שמור", "Save")) { _, _ ->
                                           val newName = input.text.toString().trim()
                                           if (newName.isNotEmpty()) {
                                               val idx = shortcutFolders.indexOf(folder)
@@ -2218,7 +2419,7 @@ jobs:
                                               }
                                           }
                                       }
-                                      .setNegativeButton("ביטול", null)
+                                      .setNegativeButton(tr("ביטול", "Cancel"), null)
                                       .show()
                               }
                               3 -> {
@@ -2235,13 +2436,13 @@ jobs:
                   if (shortcutFolders.isEmpty()) return
                   val names = shortcutFolders.map { it.name }.toTypedArray()
                   AlertDialog.Builder(this)
-                      .setTitle("בחר תיקייה")
+                      .setTitle(tr("בחר תיקייה", "Select Folder"))
                       .setItems(names) { _, idx ->
                           val folder = shortcutFolders[idx]
                           if (!folder.packages.contains(packageName)) {
                               folder.packages.add(packageName)
                               saveShortcutFolders()
-                              Toast.makeText(this, "נוסף אל ${folder.name}", Toast.LENGTH_SHORT).show()
+                              Toast.makeText(this, tr("נוסף אל ${folder.name}", "Added to ${folder.name}"), Toast.LENGTH_SHORT).show()
                           }
                       }
                       .show()
@@ -2251,11 +2452,11 @@ jobs:
                   val labels = allApps.map { it.label }.toTypedArray()
                   val checked = BooleanArray(allApps.size) { i -> folder.packages.contains(allApps[i].packageName) }
                   AlertDialog.Builder(this)
-                      .setTitle("בחר אפליקציות עבור ${folder.name}")
+                      .setTitle(tr("בחר אפליקציות עבור ${folder.name}", "Select Apps for ${folder.name}"))
                       .setMultiChoiceItems(labels, checked) { _, which, isChecked ->
                           checked[which] = isChecked
                       }
-                      .setPositiveButton("שמור") { _, _ ->
+                      .setPositiveButton(tr("שמור", "Save")) { _, _ ->
                           folder.packages.clear()
                           for (i in allApps.indices) {
                               if (checked[i]) folder.packages.add(allApps[i].packageName)
@@ -2265,25 +2466,28 @@ jobs:
                               openShortcutFolderPopup(folder.id)
                           }
                       }
-                      .setNegativeButton("ביטול", null)
+                      .setNegativeButton(tr("ביטול", "Cancel"), null)
                       .show()
               }
 
               private fun openShortcutFolderPopup(folderId: String) {
                   closeFolderPopup()
+                  val layoutDir = dir()
                   val folder = shortcutFolders.find { it.id == folderId } ?: return
                   activeFolderId = folderId
 
                   val w = minOf(dp(340), (resources.displayMetrics.widthPixels * 0.90).toInt())
                   val win = LinearLayout(this).apply {
+                      layoutDirection = layoutDir
                       orientation = LinearLayout.VERTICAL
                       elevation = dp(24).toFloat()
                       setPadding(dp(12), dp(10), dp(12), dp(12))
-                      background = createGlassPill(Color.parseColor("#F51C1F26"), 16, Color.parseColor("#33FFFFFF"))
+                      background = createGlassPill(Color.parseColor("#F51B1F27"), 16, Color.parseColor("#35FFFFFF"))
                       isClickable = true
                   }
 
                   val header = LinearLayout(this).apply {
+                      layoutDirection = layoutDir
                       orientation = LinearLayout.HORIZONTAL
                       gravity = Gravity.CENTER_VERTICAL
                   }
@@ -2296,22 +2500,23 @@ jobs:
                       setTextColor(Color.WHITE)
                       textSize = 13f
                       typeface = Typeface.DEFAULT_BOLD
+                      gravity = startGravity()
                       layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
                   })
 
                   val addAppsBtn = TextView(this).apply {
-                      text = "+ הוסף"
-                      setTextColor(Color.parseColor("#93C5FD"))
+                      text = tr("+ הוסף", "+ Add")
+                      setTextColor(Color.parseColor("#60CDFF"))
                       textSize = 11f
                       setPadding(dp(8), dp(4), dp(8), dp(4))
-                      background = createGlassPill(Color.parseColor("#2A2E39"), 8)
+                      background = createGlassPill(Color.parseColor("#252A36"), 8)
                       setOnClickListener { promptPickAppsForFolder(folder) }
                   }
                   val closeBtn = TextView(this).apply {
                       text = "✕"
                       setTextColor(Color.parseColor("#FCA5A5"))
                       textSize = 13f
-                      setPadding(dp(10), dp(2), dp(4), dp(2))
+                      setPadding(dp(8), dp(2), dp(8), dp(2))
                       setOnClickListener { closeFolderPopup() }
                   }
                   header.addView(addAppsBtn)
@@ -2329,7 +2534,7 @@ jobs:
                   }
                   if (folderApps.isEmpty()) {
                       win.addView(TextView(this).apply {
-                          text = "התיקייה ריקה. לחץ על '+ הוסף' כדי לבחור אפליקציות."
+                          text = tr("התיקייה ריקה. לחץ על '+ הוסף' כדי לבחור אפליקציות.", "Folder is empty. Tap '+ Add' to pick apps.")
                           setTextColor(Color.parseColor("#94A3B8"))
                           textSize = 11f
                           setPadding(0, dp(16), 0, dp(12))
@@ -2337,6 +2542,7 @@ jobs:
                       })
                   } else {
                       val grid = GridView(this).apply {
+                          layoutDirection = layoutDir
                           numColumns = 4
                           verticalSpacing = dp(8)
                           horizontalSpacing = dp(6)
@@ -2372,22 +2578,25 @@ jobs:
               // ==================== CREATE NEW WORD (.DOCX) FILE ====================
 
               private fun promptCreateNewWordFile() {
+                  val defaultName = tr("מסמך_חדש.docx", "New_Document.docx")
                   val input = EditText(this).apply {
-                      hint = "שם המסמך (לדוגמה: מסמך_חדש.docx)"
-                      setText("מסמך_חדש.docx")
+                      layoutDirection = dir()
+                      gravity = startGravity()
+                      hint = tr("שם המסמך (לדוגמה: מסמך_חדש.docx)", "Document name (e.g., New_Document.docx)")
+                      setText(defaultName)
                       setSingleLine(true)
                   }
                   AlertDialog.Builder(this)
-                      .setTitle("יצירת קובץ Word חדש")
+                      .setTitle(tr("יצירת קובץ Word חדש", "New Word Document"))
                       .setView(input)
-                      .setPositiveButton("צור ופתח") { _, _ ->
-                          var name = input.text.toString().trim().ifEmpty { "מסמך_חדש.docx" }
+                      .setPositiveButton(tr("צור ופתח", "Create & Open")) { _, _ ->
+                          var name = input.text.toString().trim().ifEmpty { defaultName }
                           if (!name.lowercase().endsWith(".docx") && !name.lowercase().endsWith(".doc")) {
                               name = "$name.docx"
                           }
                           createAndOpenDocxFile(name)
                       }
-                      .setNegativeButton("ביטול", null)
+                      .setNegativeButton(tr("ביטול", "Cancel"), null)
                       .show()
               }
 
@@ -2402,10 +2611,10 @@ jobs:
                       val outFile = File(targetDir, fileName)
                       writeMinimalValidDocx(outFile)
 
-                      Toast.makeText(this, "נוצר: ${outFile.name}", Toast.LENGTH_SHORT).show()
+                      Toast.makeText(this, tr("נוצר: ${outFile.name}", "Created: ${outFile.name}"), Toast.LENGTH_SHORT).show()
                       openFileWithExternalApp(outFile)
                   } catch (e: Throwable) {
-                      Toast.makeText(this, "שגיאה ביצירת קובץ Word: ${e.message}", Toast.LENGTH_LONG).show()
+                      Toast.makeText(this, tr("שגיאה ביצירת קובץ Word: ${e.message}", "Error creating Word file: ${e.message}"), Toast.LENGTH_LONG).show()
                   }
               }
 
@@ -2422,11 +2631,12 @@ jobs:
             <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>
           </Relationships>"""
 
+                  val bidiTag = if (isEnglish()) "" else "<w:bidi/>"
                   val documentXml = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
           <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
             <w:body>
               <w:p>
-                <w:pPr><w:bidi/></w:pPr>
+                <w:pPr>$bidiTag</w:pPr>
                 <w:r><w:t></w:t></w:r>
               </w:p>
             </w:body>
@@ -2465,30 +2675,33 @@ jobs:
                       }
                       startFloatingIntent(intent)
                   } catch (_: Throwable) {
-                      Toast.makeText(this, "לא נמצאה אפליקציית Word לפתיחת הקובץ", Toast.LENGTH_SHORT).show()
+                      Toast.makeText(this, tr("לא נמצאה אפליקציית Word לפתיחת הקובץ", "No Word app found to open this file"), Toast.LENGTH_SHORT).show()
                   }
               }
 
-              // ==================== UIEXPLORER (THIS PC) ====================
+              // ==================== FILE EXPLORER ====================
 
               @SuppressLint("ClickableViewAccessibility")
               private fun openOrToggleExplorer() {
                   val existing = explorerWindow
+                  val layoutDir = dir()
                   if (existing == null) {
                       val w = minOf(dp(520), (resources.displayMetrics.widthPixels * 0.92).toInt())
                       val h = minOf(dp(380), (resources.displayMetrics.heightPixels * 0.72).toInt())
 
                       val win = LinearLayout(this).apply {
+                          layoutDirection = layoutDir
                           orientation = LinearLayout.VERTICAL
                           elevation = dp(20).toFloat()
-                          background = createGlassPill(Color.parseColor("#F7191C24"), 12, Color.parseColor("#33FFFFFF"))
+                          background = createGlassPill(Color.parseColor("#F7181B23"), 14, Color.parseColor("#35FFFFFF"))
                           isClickable = true
                       }
 
                       val header = LinearLayout(this).apply {
+                          layoutDirection = layoutDir
                           orientation = LinearLayout.HORIZONTAL
                           gravity = Gravity.CENTER_VERTICAL
-                          setBackgroundColor(Color.parseColor("#222631"))
+                          setBackgroundColor(Color.parseColor("#20242F"))
                           setPadding(dp(10), dp(7), dp(8), dp(7))
                       }
                       header.addView(ImageView(this).apply {
@@ -2496,10 +2709,11 @@ jobs:
                           layoutParams = LinearLayout.LayoutParams(dp(18), dp(18)).apply { marginEnd = dp(6) }
                       })
                       header.addView(TextView(this).apply {
-                          text = "UiExplorer - This PC"
+                          text = tr("סייר הקבצים - מחשב זה", "File Explorer - This PC")
                           setTextColor(Color.WHITE)
                           textSize = 12f
                           typeface = Typeface.DEFAULT_BOLD
+                          gravity = startGravity()
                           layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
                       })
                       header.addView(TextView(this).apply {
@@ -2513,47 +2727,50 @@ jobs:
                           text = "✕"
                           setTextColor(Color.parseColor("#FCA5A5"))
                           textSize = 12f
-                          setPadding(dp(10), dp(2), dp(6), dp(2))
+                          setPadding(dp(8), dp(2), dp(8), dp(2))
                           setOnClickListener { closeExplorer() }
                       })
                       attachDragToWindow(header, win)
                       win.addView(header)
 
                       val navBar = LinearLayout(this).apply {
+                          layoutDirection = layoutDir
                           orientation = LinearLayout.HORIZONTAL
-                          setBackgroundColor(Color.parseColor("#1D202B"))
+                          setBackgroundColor(Color.parseColor("#1C1F2A"))
                           setPadding(dp(6), dp(5), dp(6), dp(5))
                       }
-                      navBar.addView(createMiniChip("⬆️ Up") {
+                      navBar.addView(createMiniChip(tr("⬆️ למעלה", "⬆️ Up")) {
                           val p = explorerCurrentDir.parentFile
                           if (p != null) refreshExplorerDir(p)
                       })
-                      navBar.addView(createMiniChip("This PC") {
+                      navBar.addView(createMiniChip(tr("מחשב זה", "This PC")) {
                           refreshExplorerDir(Environment.getExternalStorageDirectory())
                       })
-                      navBar.addView(createMiniChip("Downloads") {
+                      navBar.addView(createMiniChip(tr("הורדות", "Downloads")) {
                           refreshExplorerDir(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS))
                       })
-                      navBar.addView(createMiniChip("Documents") {
+                      navBar.addView(createMiniChip(tr("מסמכים", "Documents")) {
                           refreshExplorerDir(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS))
                       })
-                      navBar.addView(createMiniChip("+ Word", Color.parseColor("#0284C7")) {
+                      navBar.addView(createMiniChip(tr("+ מסמך Word", "+ New Word"), Color.parseColor("#0284C7")) {
                           promptCreateNewWordFile()
                       })
                       win.addView(navBar)
 
                       explorerPathText = TextView(this).apply {
                           text = explorerCurrentDir.absolutePath
-                          setTextColor(Color.parseColor("#93C5FD"))
+                          setTextColor(Color.parseColor("#60CDFF"))
                           textSize = 10f
+                          gravity = Gravity.LEFT
                           maxLines = 1
                           ellipsize = TextUtils.TruncateAt.START
-                          setBackgroundColor(Color.parseColor("#13161E"))
+                          setBackgroundColor(Color.parseColor("#12151C"))
                           setPadding(dp(10), dp(4), dp(10), dp(4))
                       }
                       win.addView(explorerPathText)
 
                       explorerPermBanner = LinearLayout(this).apply {
+                          layoutDirection = layoutDir
                           orientation = LinearLayout.HORIZONTAL
                           gravity = Gravity.CENTER_VERTICAL
                           setBackgroundColor(Color.parseColor("#451A03"))
@@ -2561,13 +2778,14 @@ jobs:
                           visibility = View.GONE
                       }
                       explorerPermBanner.addView(TextView(this).apply {
-                          text = "נדרשת הרשאת קבצים להצגת תיקיות המכשיר"
+                          text = tr("נדרשת הרשאת קבצים להצגת תיקיות המכשיר", "Storage permission required to browse files")
                           setTextColor(Color.parseColor("#FDE68A"))
                           textSize = 10f
+                          gravity = startGravity()
                           layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
                       })
                       explorerPermBanner.addView(TextView(this).apply {
-                          text = "אשר"
+                          text = tr("אשר גישה", "Grant Access")
                           setTextColor(Color.WHITE)
                           textSize = 10f
                           setPadding(dp(10), dp(4), dp(10), dp(4))
@@ -2577,6 +2795,7 @@ jobs:
                       win.addView(explorerPermBanner)
 
                       explorerListView = ListView(this).apply {
+                          layoutDirection = layoutDir
                           dividerHeight = 1
                           layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
                           setOnItemClickListener { _, _, pos, _ ->
@@ -2602,7 +2821,7 @@ jobs:
                       registerTask(
                           TaskWindowItem(
                               id = "internal.explorer",
-                              title = "UiExplorer",
+                              title = tr("סייר הקבצים", "File Explorer"),
                               icon = ContextCompat.getDrawable(this, R.drawable.ic_ui_explorer),
                               isMinimized = false,
                               onToggle = {
@@ -2634,22 +2853,26 @@ jobs:
               }
 
               private fun showExplorerFileOptions(file: File) {
-                  val opts = arrayOf("✏️ שנה שם", "🗑️ מחק")
+                  val opts = arrayOf(tr("✏️ שנה שם", "✏️ Rename"), tr("🗑️ מחק", "🗑️ Delete"))
                   AlertDialog.Builder(this)
                       .setTitle(file.name)
                       .setItems(opts) { _, which ->
                           if (which == 0) {
-                              val input = EditText(this).apply { setText(file.name) }
+                              val input = EditText(this).apply {
+                                  layoutDirection = dir()
+                                  gravity = startGravity()
+                                  setText(file.name)
+                              }
                               AlertDialog.Builder(this)
-                                  .setTitle("שינוי שם")
+                                  .setTitle(tr("שינוי שם", "Rename"))
                                   .setView(input)
-                                  .setPositiveButton("שמור") { _, _ ->
+                                  .setPositiveButton(tr("שמור", "Save")) { _, _ ->
                                       val n = input.text.toString().trim()
                                       if (n.isNotEmpty() && file.renameTo(File(file.parentFile, n))) {
                                           refreshExplorerDir(explorerCurrentDir)
                                       }
                                   }
-                                  .setNegativeButton("ביטול", null)
+                                  .setNegativeButton(tr("ביטול", "Cancel"), null)
                                   .show()
                           } else {
                               val ok = if (file.isDirectory) file.deleteRecursively() else file.delete()
@@ -2705,26 +2928,29 @@ jobs:
                   }
               }
 
-              // ==================== UISETTINGS WINDOW ====================
+              // ==================== WINDOWS 11 SETTINGS WINDOW ====================
 
               @SuppressLint("ClickableViewAccessibility")
               private fun openOrToggleSettingsWindow() {
                   val existing = settingsWindow
+                  val layoutDir = dir()
                   if (existing == null) {
                       val w = minOf(dp(440), (resources.displayMetrics.widthPixels * 0.90).toInt())
                       val h = minOf(dp(440), (resources.displayMetrics.heightPixels * 0.78).toInt())
 
                       val win = LinearLayout(this).apply {
+                          layoutDirection = layoutDir
                           orientation = LinearLayout.VERTICAL
                           elevation = dp(22).toFloat()
-                          background = createGlassPill(Color.parseColor("#F7191C24"), 16, Color.parseColor("#33FFFFFF"))
+                          background = createGlassPill(Color.parseColor("#F7181B23"), 16, Color.parseColor("#35FFFFFF"))
                           isClickable = true
                       }
 
                       val header = LinearLayout(this).apply {
+                          layoutDirection = layoutDir
                           orientation = LinearLayout.HORIZONTAL
                           gravity = Gravity.CENTER_VERTICAL
-                          setBackgroundColor(Color.parseColor("#222631"))
+                          setBackgroundColor(Color.parseColor("#20242F"))
                           setPadding(dp(12), dp(8), dp(10), dp(8))
                       }
                       header.addView(ImageView(this).apply {
@@ -2732,10 +2958,11 @@ jobs:
                           layoutParams = LinearLayout.LayoutParams(dp(18), dp(18)).apply { marginEnd = dp(6) }
                       })
                       header.addView(TextView(this).apply {
-                          text = "UiSettings • HyperDroid"
+                          text = tr("הגדרות • Windows 11", "Settings • Windows 11")
                           setTextColor(Color.WHITE)
                           textSize = 13f
                           typeface = Typeface.DEFAULT_BOLD
+                          gravity = startGravity()
                           layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
                       })
                       header.addView(TextView(this).apply {
@@ -2749,7 +2976,7 @@ jobs:
                           text = "✕"
                           setTextColor(Color.parseColor("#FCA5A5"))
                           textSize = 12f
-                          setPadding(dp(10), dp(2), dp(6), dp(2))
+                          setPadding(dp(8), dp(2), dp(8), dp(2))
                           setOnClickListener { closeSettingsWindow() }
                       })
                       attachDragToWindow(header, win)
@@ -2759,32 +2986,57 @@ jobs:
                           layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
                       }
                       val content = LinearLayout(this).apply {
+                          layoutDirection = layoutDir
                           orientation = LinearLayout.VERTICAL
                           setPadding(dp(12), dp(10), dp(12), dp(12))
                       }
 
+                      // 1. Hebrew Interface & RTL Toggle (Optional - Off by default)
                       content.addView(createHyperSettingSwitchCard(
-                          title = "🪟 מצב חלונות צפים (Freeform Mode)",
-                          subtitle = "פתיחת אפליקציות בחלון צף על גבי שולחן העבודה",
-                          initialChecked = isFreeformModeEnabled()
-                      ) { checked ->
-                          prefs.edit().putBoolean("launch_mode_freeform", checked).apply()
-                          updateStartWindowModeChip()
+                          title = "🌐 ממשק בעברית ויישור לימין (Hebrew RTL)",
+                          subtitle = tr(
+                              "הפוך את כל ממשק המערכת לעברית ויישור לימין (ברירת מחדל: אנגלית)",
+                              "Switch entire desktop interface to Hebrew (RTL) — Default: English (LTR)"
+                          ),
+                          initialChecked = !isEnglish()
+                      ) { checkedHebrew ->
+                          if (checkedHebrew == isEnglish()) {
+                              toggleLanguageAndRebuild()
+                          }
                       })
 
+                      // 2. Hybrid Hebrew Calendar Toggle (Optional - Off by default)
                       content.addView(createHyperSettingSwitchCard(
-                          title = "✡️ לוח שנה משולב (עברי + לועזי)",
-                          subtitle = "הצגת תאריך עברי בגימטריה לצד התאריך הלועזי בווידג'טים",
+                          title = tr("✡️ הוסף לוח שנה עברי (משולב)", "✡️ Add Hebrew Calendar (Hybrid View)"),
+                          subtitle = tr(
+                              "הצג תאריכים עבריים בגימטריה בלוח השנה ובשעון לצד הלועזי",
+                              "Show Hebrew Gematria dates alongside Gregorian dates in Calendar & Clock"
+                          ),
                           initialChecked = isHybridCalendarEnabled()
                       ) { checked ->
                           prefs.edit().putBoolean("hybrid_hebrew_calendar", checked).apply()
                           renderDesktopWidgets()
                       })
 
+                      content.addView(createHyperSettingSwitchCard(
+                          title = tr("🪟 מצב חלונות צפים (Freeform Mode)", "🪟 Floating Windows (Freeform Mode)"),
+                          subtitle = tr(
+                              "פתיחת אפליקציות בחלון צף ומניעת בועות מזעור",
+                              "Launch apps in resizable floating windows without pop-up bubbles"
+                          ),
+                          initialChecked = isFreeformModeEnabled()
+                      ) { checked ->
+                          prefs.edit().putBoolean("launch_mode_freeform", checked).apply()
+                          updateStartWindowModeChip()
+                      })
+
                       val activeW = getActiveWidgets()
                       content.addView(createHyperSettingSwitchCard(
-                          title = "🕒 ווידג'ט שעון דיגיטלי",
-                          subtitle = "שעה, שניות ותאריך בראש שולחן העבודה",
+                          title = tr("🕒 ווידג'ט שעון דיגיטלי", "🕒 Digital Clock Widget"),
+                          subtitle = tr(
+                              "שעה, שניות ותאריך בראש שולחן העבודה",
+                              "Live time, seconds, and date at top of desktop"
+                          ),
                           initialChecked = activeW.contains("clock")
                       ) { checked ->
                           val list = getActiveWidgets()
@@ -2793,8 +3045,11 @@ jobs:
                       })
 
                       content.addView(createHyperSettingSwitchCard(
-                          title = "📅 ווידג'ט לוח שנה חודשי",
-                          subtitle = "לוח שנה אינטראקטיבי עם ניווט בין חודשים",
+                          title = tr("📅 ווידג'ט לוח שנה חודשי", "📅 Monthly Calendar Widget"),
+                          subtitle = tr(
+                              "לוח שנה אינטראקטיבי עם ניווט בין חודשים",
+                              "Interactive monthly calendar with month navigation"
+                          ),
                           initialChecked = activeW.contains("calendar")
                       ) { checked ->
                           val list = getActiveWidgets()
@@ -2803,8 +3058,11 @@ jobs:
                       })
 
                       content.addView(createHyperSettingSwitchCard(
-                          title = "📊 ווידג'ט מוניטור מערכת",
-                          subtitle = "תצוגת זיכרון RAM פנוי ומצב סוללה חי",
+                          title = tr("📊 ווידג'ט מוניטור מערכת", "📊 System Monitor Widget"),
+                          subtitle = tr(
+                              "תצוגת זיכרון RAM פנוי ומצב סוללה חי",
+                              "Live available RAM and battery status"
+                          ),
                           initialChecked = activeW.contains("sysmon")
                       ) { checked ->
                           val list = getActiveWidgets()
@@ -2813,8 +3071,11 @@ jobs:
                       })
 
                       content.addView(createHyperSettingSwitchCard(
-                          title = "📌 ווידג'ט פתק דביק חי",
-                          subtitle = "כתיבת תזכורות ישירות על שולחן העבודה",
+                          title = tr("📌 ווידג'ט פתק דביק חי", "📌 Live Sticky Note Widget"),
+                          subtitle = tr(
+                              "כתיבת תזכורות ישירות על שולחן העבודה",
+                              "Jot down quick reminders directly on the desktop"
+                          ),
                           initialChecked = activeW.contains("stickynote")
                       ) { checked ->
                           val list = getActiveWidgets()
@@ -2824,8 +3085,11 @@ jobs:
 
                       val currentSize = prefs.getInt("icon_size_dp", 36)
                       content.addView(createHyperSettingSwitchCard(
-                          title = "🔍 סמלים קומפקטיים במיוחד (30dp)",
-                          subtitle = "הקטנת סמלי שולחן העבודה לצפיפות גבוהה יותר",
+                          title = tr("🔍 סמלים קומפקטיים במיוחד (30dp)", "🔍 Compact Desktop Icons (30dp)"),
+                          subtitle = tr(
+                              "הקטנת סמלי שולחן העבודה לצפיפות גבוהה יותר",
+                              "Smaller desktop icons for higher grid density"
+                          ),
                           initialChecked = currentSize <= 30
                       ) { compact ->
                           prefs.edit().putInt("icon_size_dp", if (compact) 30 else 36).apply()
@@ -2833,28 +3097,29 @@ jobs:
                       })
 
                       val actionsCard = LinearLayout(this).apply {
+                          layoutDirection = layoutDir
                           orientation = LinearLayout.VERTICAL
                           setPadding(dp(12), dp(10), dp(12), dp(10))
-                          background = createGlassPill(Color.parseColor("#232834"), 14)
+                          background = createGlassPill(Color.parseColor("#222733"), 14)
                           layoutParams = LinearLayout.LayoutParams(
                               ViewGroup.LayoutParams.MATCH_PARENT,
                               ViewGroup.LayoutParams.WRAP_CONTENT
                           ).apply { topMargin = dp(8) }
                       }
 
-                      actionsCard.addView(createHyperActionBtn("⤢ החלף גודל ווידג'טים (קומפקטי / בינוני / גדול)") {
+                      actionsCard.addView(createHyperActionBtn(tr("⤢ החלף גודל ווידג'טים (קומפקטי / בינוני / גדול)", "⤢ Cycle Widget Size (Compact / Medium / Large)")) {
                           cycleWidgetSizeLevel()
                       })
-                      actionsCard.addView(createHyperActionBtn("🏠 הגדר כלאנצ'ר ברירת מחדל (מקש הבית)") {
+                      actionsCard.addView(createHyperActionBtn(tr("🏠 הגדר כלאנצ'ר ברירת מחדל (מקש הבית)", "🏠 Set as Default Home Launcher")) {
                           openDefaultLauncherPicker()
                       })
-                      actionsCard.addView(createHyperActionBtn("📁 צור תיקיית קיצורי דרך חדשה") {
+                      actionsCard.addView(createHyperActionBtn(tr("📁 צור תיקיית קיצורי דרך חדשה", "📁 Create New Shortcut Folder")) {
                           promptCreateShortcutFolder()
                       })
-                      actionsCard.addView(createHyperActionBtn("📘 צור קובץ Word חדש (.docx)") {
+                      actionsCard.addView(createHyperActionBtn(tr("📘 צור קובץ Word חדש (.docx)", "📘 Create New Word File (.docx)")) {
                           promptCreateNewWordFile()
                       })
-                      actionsCard.addView(createHyperActionBtn("📱 פתח הגדרות מערכת אנדרואיד") {
+                      actionsCard.addView(createHyperActionBtn(tr("📱 פתח הגדרות מערכת אנדרואיד", "📱 Open Android System Settings")) {
                           startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                       })
 
@@ -2872,7 +3137,7 @@ jobs:
                       registerTask(
                           TaskWindowItem(
                               id = "internal.settings",
-                              title = "UiSettings",
+                              title = tr("הגדרות", "Settings"),
                               icon = ContextCompat.getDrawable(this, R.drawable.ic_ui_settings),
                               isMinimized = false,
                               onToggle = {
@@ -2893,10 +3158,11 @@ jobs:
                   onToggle: (Boolean) -> Unit
               ): LinearLayout {
                   val card = LinearLayout(this).apply {
+                      layoutDirection = dir()
                       orientation = LinearLayout.HORIZONTAL
                       gravity = Gravity.CENTER_VERTICAL
                       setPadding(dp(12), dp(10), dp(12), dp(10))
-                      background = createGlassPill(Color.parseColor("#232834"), 14)
+                      background = createGlassPill(Color.parseColor("#222733"), 14)
                       layoutParams = LinearLayout.LayoutParams(
                           ViewGroup.LayoutParams.MATCH_PARENT,
                           ViewGroup.LayoutParams.WRAP_CONTENT
@@ -2912,11 +3178,13 @@ jobs:
                       setTextColor(Color.WHITE)
                       textSize = 12f
                       typeface = Typeface.DEFAULT_BOLD
+                      gravity = startGravity()
                   })
                   textCol.addView(TextView(this).apply {
                       text = subtitle
                       setTextColor(Color.parseColor("#94A3B8"))
                       textSize = 10f
+                      gravity = startGravity()
                   })
 
                   val sw = Switch(this).apply {
@@ -2934,8 +3202,9 @@ jobs:
                       text = label
                       setTextColor(Color.WHITE)
                       textSize = 11f
+                      gravity = startGravity()
                       setPadding(dp(10), dp(9), dp(10), dp(9))
-                      background = createGlassPill(Color.parseColor("#2D3342"), 10)
+                      background = createGlassPill(Color.parseColor("#2C3241"), 10)
                       layoutParams = LinearLayout.LayoutParams(
                           ViewGroup.LayoutParams.MATCH_PARENT,
                           ViewGroup.LayoutParams.WRAP_CONTENT
@@ -2964,35 +3233,39 @@ jobs:
                   removeTask("internal.settings")
               }
 
-              // ==================== HYPEROS / HYPERDROID CONTROL CENTER ====================
+              // ==================== WINDOWS 11 QUICK SETTINGS ====================
 
               private fun buildQuickControlsPanel(taskbarId: Int) {
+                  val layoutDir = dir()
                   val w = minOf(dp(340), (resources.displayMetrics.widthPixels * 0.94).toInt())
 
                   quickControlsPanel = LinearLayout(this).apply {
+                      layoutDirection = layoutDir
                       orientation = LinearLayout.VERTICAL
                       visibility = View.GONE
                       elevation = dp(28).toFloat()
                       setPadding(dp(14), dp(14), dp(14), dp(14))
-                      background = createGlassPill(Color.parseColor("#F5191C24"), 20, Color.parseColor("#33FFFFFF"))
+                      background = createGlassPill(Color.parseColor("#F5181B23"), 20, Color.parseColor("#35FFFFFF"))
                       isClickable = true
                   }
 
                   val titleRow = LinearLayout(this).apply {
+                      layoutDirection = layoutDir
                       orientation = LinearLayout.HORIZONTAL
                       gravity = Gravity.CENTER_VERTICAL
                   }
                   titleRow.addView(TextView(this).apply {
-                      text = "Quick Settings • HyperDroid"
+                      text = tr("הגדרות מהירות • Windows 11", "Quick Settings • Windows 11")
                       setTextColor(Color.WHITE)
                       textSize = 12f
                       typeface = Typeface.DEFAULT_BOLD
+                      gravity = startGravity()
                       layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
                   })
 
                   val clearAlertsBtn = TextView(this).apply {
-                      text = "נקה התראות"
-                      setTextColor(Color.parseColor("#38BDF8"))
+                      text = tr("נקה התראות", "Clear notifications")
+                      setTextColor(Color.parseColor("#60CDFF"))
                       textSize = 10f
                       setOnClickListener {
                           alertsList.clear()
@@ -3004,6 +3277,7 @@ jobs:
                   quickControlsPanel.addView(titleRow)
 
                   val row1 = LinearLayout(this).apply {
+                      layoutDirection = layoutDir
                       orientation = LinearLayout.HORIZONTAL
                       layoutParams = LinearLayout.LayoutParams(
                           ViewGroup.LayoutParams.MATCH_PARENT,
@@ -3011,17 +3285,18 @@ jobs:
                       ).apply { topMargin = dp(10) }
                   }
 
-                  quickWifiSub = TextView(this).apply { setTextColor(Color.parseColor("#E2E8F0")); textSize = 10f }
-                  quickWifiCard = createHyperTileCard("📶", "Wi-Fi", quickWifiSub) { toggleWifiFromQuickPanel() }
+                  quickWifiSub = TextView(this).apply { setTextColor(Color.parseColor("#E2E8F0")); textSize = 10f; gravity = startGravity() }
+                  quickWifiCard = createHyperTileCard("📶", tr("אינטרנט אלחוטי", "Wi-Fi"), quickWifiSub) { toggleWifiFromQuickPanel() }
 
-                  quickBtSub = TextView(this).apply { setTextColor(Color.parseColor("#E2E8F0")); textSize = 10f }
-                  quickBtCard = createHyperTileCard("🔵", "Bluetooth", quickBtSub) { toggleBluetoothFromQuickPanel() }
+                  quickBtSub = TextView(this).apply { setTextColor(Color.parseColor("#E2E8F0")); textSize = 10f; gravity = startGravity() }
+                  quickBtCard = createHyperTileCard("🔵", tr("בלוטות׳", "Bluetooth"), quickBtSub) { toggleBluetoothFromQuickPanel() }
 
                   row1.addView(quickWifiCard)
                   row1.addView(quickBtCard)
                   quickControlsPanel.addView(row1)
 
                   val row2 = LinearLayout(this).apply {
+                      layoutDirection = layoutDir
                       orientation = LinearLayout.HORIZONTAL
                       layoutParams = LinearLayout.LayoutParams(
                           ViewGroup.LayoutParams.MATCH_PARENT,
@@ -3029,20 +3304,21 @@ jobs:
                       ).apply { topMargin = dp(8) }
                   }
 
-                  quickRingerSub = TextView(this).apply { setTextColor(Color.parseColor("#E2E8F0")); textSize = 10f }
-                  quickRingerCard = createHyperTileCard("🔊", "שמע / שקט", quickRingerSub) { cycleRingerMode() }
+                  quickRingerSub = TextView(this).apply { setTextColor(Color.parseColor("#E2E8F0")); textSize = 10f; gravity = startGravity() }
+                  quickRingerCard = createHyperTileCard("🔊", tr("שמע / שקט", "Sound / Mute"), quickRingerSub) { cycleRingerMode() }
 
-                  quickTorchSub = TextView(this).apply { setTextColor(Color.parseColor("#E2E8F0")); textSize = 10f }
-                  quickTorchCard = createHyperTileCard("🔦", "פנס", quickTorchSub) { toggleTorch() }
+                  quickTorchSub = TextView(this).apply { setTextColor(Color.parseColor("#E2E8F0")); textSize = 10f; gravity = startGravity() }
+                  quickTorchCard = createHyperTileCard("🔦", tr("פנס", "Flashlight"), quickTorchSub) { toggleTorch() }
 
                   row2.addView(quickRingerCard)
                   row2.addView(quickTorchCard)
                   quickControlsPanel.addView(row2)
 
                   val brightnessCard = LinearLayout(this).apply {
+                      layoutDirection = layoutDir
                       orientation = LinearLayout.VERTICAL
                       setPadding(dp(12), dp(10), dp(12), dp(10))
-                      background = createGlassPill(Color.parseColor("#232834"), 16)
+                      background = createGlassPill(Color.parseColor("#222733"), 16)
                       layoutParams = LinearLayout.LayoutParams(
                           ViewGroup.LayoutParams.MATCH_PARENT,
                           ViewGroup.LayoutParams.WRAP_CONTENT
@@ -3050,19 +3326,21 @@ jobs:
                   }
 
                   val brightHeader = LinearLayout(this).apply {
+                      layoutDirection = layoutDir
                       orientation = LinearLayout.HORIZONTAL
                       gravity = Gravity.CENTER_VERTICAL
                   }
                   brightHeader.addView(TextView(this).apply {
-                      text = "☀️ בהירות תצוגה"
+                      text = tr("☀️ בהירות תצוגה", "☀️ Display Brightness")
                       setTextColor(Color.WHITE)
                       textSize = 11f
                       typeface = Typeface.DEFAULT_BOLD
+                      gravity = startGravity()
                       layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
                   })
                   brightnessPercentLabel = TextView(this).apply {
                       text = "50%"
-                      setTextColor(Color.parseColor("#38BDF8"))
+                      setTextColor(Color.parseColor("#60CDFF"))
                       textSize = 11f
                       typeface = Typeface.DEFAULT_BOLD
                   }
@@ -3089,7 +3367,7 @@ jobs:
                   brightnessCard.addView(brightnessSeekBar)
 
                   brightnessPermHint = TextView(this).apply {
-                      text = "🔓 אשר שמירת בהירות מערכת (הקש כאן)"
+                      text = tr("🔓 אשר שמירת בהירות מערכת (הקש כאן)", "🔓 Grant system brightness permission (Tap here)")
                       setTextColor(Color.parseColor("#FDE68A"))
                       textSize = 10f
                       gravity = Gravity.CENTER
@@ -3115,6 +3393,7 @@ jobs:
 
                   quickBatteryDetail = TextView(this).apply {
                       textSize = 11f
+                      gravity = startGravity()
                       setTextColor(Color.parseColor("#E2E8F0"))
                       layoutParams = LinearLayout.LayoutParams(
                           ViewGroup.LayoutParams.MATCH_PARENT,
@@ -3124,6 +3403,7 @@ jobs:
                   quickControlsPanel.addView(quickBatteryDetail)
 
                   quickAlertsContainer = LinearLayout(this).apply {
+                      layoutDirection = layoutDir
                       orientation = LinearLayout.VERTICAL
                       layoutParams = LinearLayout.LayoutParams(
                           ViewGroup.LayoutParams.MATCH_PARENT,
@@ -3133,17 +3413,18 @@ jobs:
                   quickControlsPanel.addView(quickAlertsContainer)
 
                   val footerRow = LinearLayout(this).apply {
+                      layoutDirection = layoutDir
                       orientation = LinearLayout.HORIZONTAL
                       layoutParams = LinearLayout.LayoutParams(
                           ViewGroup.LayoutParams.MATCH_PARENT,
                           ViewGroup.LayoutParams.WRAP_CONTENT
                       ).apply { topMargin = dp(8) }
                   }
-                  footerRow.addView(createMiniChip("UiSettings", Color.parseColor("#2A2E39")) {
+                  footerRow.addView(createMiniChip(tr("הגדרות Windows", "Windows Settings"), Color.parseColor("#252A36")) {
                       quickControlsPanel.visibility = View.GONE
                       openOrToggleSettingsWindow()
                   })
-                  footerRow.addView(createMiniChip("Android Settings", Color.parseColor("#2A2E39")) {
+                  footerRow.addView(createMiniChip(tr("הגדרות אנדרואיד", "Android Settings"), Color.parseColor("#252A36")) {
                       quickControlsPanel.visibility = View.GONE
                       startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                   })
@@ -3155,8 +3436,13 @@ jobs:
                       quickControlsPanel,
                       RelativeLayout.LayoutParams(w, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
                           addRule(RelativeLayout.ABOVE, taskbarId)
-                          addRule(RelativeLayout.ALIGN_PARENT_LEFT)
-                          leftMargin = dp(8)
+                          if (isEnglish()) {
+                              addRule(RelativeLayout.ALIGN_PARENT_RIGHT)
+                              rightMargin = dp(8)
+                          } else {
+                              addRule(RelativeLayout.ALIGN_PARENT_LEFT)
+                              leftMargin = dp(8)
+                          }
                           bottomMargin = dp(6)
                       }
                   )
@@ -3169,6 +3455,7 @@ jobs:
                   onClick: () -> Unit
               ): LinearLayout {
                   return LinearLayout(this).apply {
+                      layoutDirection = dir()
                       orientation = LinearLayout.HORIZONTAL
                       gravity = Gravity.CENTER_VERTICAL
                       setPadding(dp(10), dp(10), dp(10), dp(10))
@@ -3189,6 +3476,7 @@ jobs:
                           setTextColor(Color.WHITE)
                           textSize = 11f
                           typeface = Typeface.DEFAULT_BOLD
+                          gravity = startGravity()
                       })
                       col.addView(subView)
                       addView(col)
@@ -3212,37 +3500,37 @@ jobs:
                   val ringer = getRingerModeSafe()
 
                   quickWifiCard.background = createGlassPill(
-                      if (wifiOn) Color.parseColor("#0284C7") else Color.parseColor("#232834"),
+                      if (wifiOn) Color.parseColor("#0284C7") else Color.parseColor("#222733"),
                       16
                   )
-                  quickWifiSub.text = if (wifiOn) "מחובר / פעיל" else "כבוי"
+                  quickWifiSub.text = if (wifiOn) tr("מחובר / פעיל", "Connected") else tr("כבוי", "Off")
 
                   quickBtCard.background = createGlassPill(
-                      if (btOn) Color.parseColor("#0284C7") else Color.parseColor("#232834"),
+                      if (btOn) Color.parseColor("#0284C7") else Color.parseColor("#222733"),
                       16
                   )
-                  quickBtSub.text = if (btOn) "פעיל" else "כבוי"
+                  quickBtSub.text = if (btOn) tr("פעיל", "On") else tr("כבוי", "Off")
 
                   when (ringer) {
                       AudioManager.RINGER_MODE_SILENT -> {
                           quickRingerCard.background = createGlassPill(Color.parseColor("#B91C1C"), 16)
-                          quickRingerSub.text = "מצב שקט"
+                          quickRingerSub.text = tr("מצב שקט", "Silent")
                       }
                       AudioManager.RINGER_MODE_VIBRATE -> {
                           quickRingerCard.background = createGlassPill(Color.parseColor("#D97706"), 16)
-                          quickRingerSub.text = "מצב רטט"
+                          quickRingerSub.text = tr("מצב רטט", "Vibrate")
                       }
                       else -> {
                           quickRingerCard.background = createGlassPill(Color.parseColor("#0284C7"), 16)
-                          quickRingerSub.text = "צלצול רגיל"
+                          quickRingerSub.text = tr("צלצול רגיל", "Normal")
                       }
                   }
 
                   quickTorchCard.background = createGlassPill(
-                      if (torchEnabled) Color.parseColor("#D97706") else Color.parseColor("#232834"),
+                      if (torchEnabled) Color.parseColor("#D97706") else Color.parseColor("#222733"),
                       16
                   )
-                  quickTorchSub.text = if (torchEnabled) "דלוק" else "כבוי"
+                  quickTorchSub.text = if (torchEnabled) tr("דלוק", "On") else tr("כבוי", "Off")
 
                   try {
                       val currentBright = Settings.System.getInt(
@@ -3258,15 +3546,16 @@ jobs:
                   }
 
                   val pctStr = if (lastBatteryPct >= 0) "$lastBatteryPct%" else "--%"
-                  val chargeStr = if (lastIsCharging) "מחובר לטעינה" else "פועל על סוללה"
-                  quickBatteryDetail.text = "🔋 סוללה: $pctStr ($chargeStr)"
+                  val chargeStr = if (lastIsCharging) tr("מחובר לטעינה", "Plugged in") else tr("פועל על סוללה", "On battery")
+                  quickBatteryDetail.text = tr("🔋 סוללה: $pctStr ($chargeStr)", "🔋 Battery: $pctStr ($chargeStr)")
 
                   quickAlertsContainer.removeAllViews()
                   if (alertsList.isEmpty()) {
                       quickAlertsContainer.addView(TextView(this).apply {
-                          text = "אין התראות מערכת רשומות כרגע"
+                          text = tr("אין התראות מערכת חדשות", "No new notifications")
                           setTextColor(Color.parseColor("#94A3B8"))
                           textSize = 10f
+                          gravity = startGravity()
                       })
                   } else {
                       for (alert in alertsList.take(4)) {
@@ -3274,23 +3563,24 @@ jobs:
                               text = "• $alert"
                               setTextColor(Color.parseColor("#FDE68A"))
                               textSize = 10f
+                              gravity = startGravity()
                               setPadding(0, dp(2), 0, dp(2))
                           })
                       }
                   }
               }
 
-              // ==================== UINOTEPAD & PIN DIALOG ====================
+              // ==================== NOTEPAD & PIN DIALOG ====================
 
               private fun showStartAppPinDialog(app: AppEntry) {
                   val desktopSet = getDesktopAppPackages()
                   val isPinned = desktopSet.contains(app.packageName)
                   val options = mutableListOf(
-                      "🪟 פתח בחלון צף",
-                      if (isPinned) "🗑️ הסר משולחן העבודה" else "📌 הוסף לשולחן העבודה"
+                      tr("🪟 פתח בחלון צף", "🪟 Open in Floating Window"),
+                      if (isPinned) tr("🗑️ הסר משולחן העבודה", "🗑️ Unpin from Desktop") else tr("📌 הצמד לשולחן העבודה", "📌 Pin to Desktop")
                   )
                   if (shortcutFolders.isNotEmpty()) {
-                      options.add("📁 הוסף לתיקיית קיצורי דרך...")
+                      options.add(tr("📁 הוסף לתיקיית קיצורי דרך...", "📁 Add to Shortcut Folder..."))
                   }
                   AlertDialog.Builder(this)
                       .setTitle(app.label)
@@ -3305,7 +3595,7 @@ jobs:
                                   saveDesktopAppPackages(desktopSet)
                                   Toast.makeText(
                                       this,
-                                      if (isPinned) "הוסר משולחן העבודה" else "נוסף לשולחן העבודה",
+                                      if (isPinned) tr("הוסר משולחן העבודה", "Removed from desktop") else tr("הוצמד לשולחן העבודה", "Pinned to desktop"),
                                       Toast.LENGTH_SHORT
                                   ).show()
                               }
@@ -3318,21 +3608,24 @@ jobs:
               @SuppressLint("ClickableViewAccessibility")
               private fun openOrToggleNotepad() {
                   val existing = notepadWindow
+                  val layoutDir = dir()
                   if (existing == null) {
                       val w = minOf(dp(420), (resources.displayMetrics.widthPixels * 0.88).toInt())
                       val h = minOf(dp(290), (resources.displayMetrics.heightPixels * 0.55).toInt())
 
                       val win = LinearLayout(this).apply {
+                          layoutDirection = layoutDir
                           orientation = LinearLayout.VERTICAL
                           elevation = dp(20).toFloat()
-                          background = createGlassPill(Color.parseColor("#F7191C24"), 12, Color.parseColor("#33FFFFFF"))
+                          background = createGlassPill(Color.parseColor("#F7181B23"), 14, Color.parseColor("#35FFFFFF"))
                           isClickable = true
                       }
 
                       val header = LinearLayout(this).apply {
+                          layoutDirection = layoutDir
                           orientation = LinearLayout.HORIZONTAL
                           gravity = Gravity.CENTER_VERTICAL
-                          setBackgroundColor(Color.parseColor("#222631"))
+                          setBackgroundColor(Color.parseColor("#20242F"))
                           setPadding(dp(10), dp(6), dp(8), dp(6))
                       }
                       header.addView(ImageView(this).apply {
@@ -3341,10 +3634,11 @@ jobs:
                       })
 
                       val title = TextView(this).apply {
-                          text = "UiNotepad"
+                          text = tr("פנקס רשימות", "Notepad")
                           setTextColor(Color.WHITE)
                           textSize = 12f
                           typeface = Typeface.DEFAULT_BOLD
+                          gravity = startGravity()
                           layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
                       }
 
@@ -3360,7 +3654,7 @@ jobs:
                           text = "✕"
                           setTextColor(Color.parseColor("#FCA5A5"))
                           textSize = 12f
-                          setPadding(dp(10), dp(2), dp(6), dp(2))
+                          setPadding(dp(8), dp(2), dp(8), dp(2))
                           setOnClickListener { closeNotepad() }
                       }
 
@@ -3371,12 +3665,13 @@ jobs:
                       win.addView(header)
 
                       val noteEdit = EditText(this).apply {
-                          hint = "כתוב כאן הערה..."
+                          layoutDirection = layoutDir
+                          gravity = Gravity.TOP or startGravity()
+                          hint = tr("הקלד כאן הערות...", "Type notes here...")
                           setHintTextColor(Color.parseColor("#64748B"))
                           setTextColor(Color.WHITE)
                           textSize = 13f
-                          gravity = Gravity.TOP or Gravity.START
-                          setBackgroundColor(Color.parseColor("#13161E"))
+                          setBackgroundColor(Color.parseColor("#12151C"))
                           setPadding(dp(10), dp(8), dp(10), dp(8))
                           layoutParams = LinearLayout.LayoutParams(
                               ViewGroup.LayoutParams.MATCH_PARENT,
@@ -3395,7 +3690,7 @@ jobs:
                       registerTask(
                           TaskWindowItem(
                               id = "internal.notepad",
-                              title = "UiNotepad",
+                              title = tr("פנקס רשימות", "Notepad"),
                               icon = ContextCompat.getDrawable(this, R.drawable.ic_ui_notepad),
                               isMinimized = false,
                               onToggle = {
@@ -3443,11 +3738,7 @@ jobs:
                               onToggle = {
                                   val current = openTasks[app.packageName]
                                   if (current != null && !current.isMinimized) {
-                                      updateTaskMinimized(app.packageName, true)
-                                      val home = Intent(this, MainActivity::class.java).apply {
-                                          addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
-                                      }
-                                      startActivity(home)
+                                      minimizeExternalAppWithoutBubble(app.packageName)
                                   } else {
                                       updateTaskMinimized(app.packageName, false)
                                       val relaunch = packageManager.getLaunchIntentForPackage(app.packageName)
@@ -3460,8 +3751,8 @@ jobs:
                           )
                       )
                   } catch (e: Throwable) {
-                      addAlert("שגיאה בפתיחת ${app.label}")
-                      Toast.makeText(this, "שגיאה: ${e.message}", Toast.LENGTH_SHORT).show()
+                      addAlert(tr("שגיאה בפתיחת ${app.label}", "Error opening ${app.label}"))
+                      Toast.makeText(this, "${tr("שגיאה", "Error")}: ${e.message}", Toast.LENGTH_SHORT).show()
                   }
               }
 
@@ -3485,23 +3776,25 @@ jobs:
 
               private fun renderTaskbarWindows() {
                   if (!::taskbarWindowsBar.isInitialized) return
+                  val layoutDir = dir()
                   taskbarWindowsBar.removeAllViews()
 
                   for (task in openTasks.values) {
                       val chip = LinearLayout(this).apply {
+                          layoutDirection = layoutDir
                           orientation = LinearLayout.HORIZONTAL
                           gravity = Gravity.CENTER_VERTICAL
-                          setPadding(dp(7), dp(3), dp(7), dp(3))
+                          setPadding(dp(8), dp(3), dp(8), dp(3))
                           background = GradientDrawable().apply {
                               setColor(
-                                  if (task.isMinimized) Color.parseColor("#1F2430")
-                                  else Color.parseColor("#2A3142")
+                                  if (task.isMinimized) Color.parseColor("#1E232E")
+                                  else Color.parseColor("#2A3244")
                               )
                               cornerRadius = dp(8).toFloat()
                               setStroke(
                                   dp(1),
-                                  if (task.isMinimized) Color.parseColor("#22FFFFFF")
-                                  else Color.parseColor("#8838BDF8")
+                                  if (task.isMinimized) Color.parseColor("#25FFFFFF")
+                                  else Color.parseColor("#9960CDFF")
                               )
                           }
                           layoutParams = LinearLayout.LayoutParams(
@@ -3519,7 +3812,7 @@ jobs:
                           chip.addView(ImageView(this).apply {
                               setImageDrawable(task.icon)
                               layoutParams = LinearLayout.LayoutParams(dp(16), dp(16)).apply {
-                                  marginEnd = dp(4)
+                                  marginEnd = dp(5)
                               }
                           })
                       }
@@ -3531,7 +3824,7 @@ jobs:
                           textSize = 10f
                           maxLines = 1
                           ellipsize = TextUtils.TruncateAt.END
-                          maxWidth = dp(74)
+                          maxWidth = dp(78)
                       })
 
                       taskbarWindowsBar.addView(chip)
@@ -3565,13 +3858,14 @@ jobs:
 
               private fun updateClock() {
                   val now = Date()
+                  val loc = if (isEnglish()) Locale.ENGLISH else Locale("he")
                   if (::trayDateTimeText.isInitialized) {
                       val time = SimpleDateFormat("HH:mm", Locale.getDefault()).format(now)
-                      val date = SimpleDateFormat("dd-MM-yyyy", Locale.getDefault()).format(now)
+                      val date = SimpleDateFormat(if (isEnglish()) "MM/dd/yyyy" else "dd-MM-yyyy", Locale.getDefault()).format(now)
                       trayDateTimeText.text = "$time\n$date"
                   }
                   clockWidgetTime?.text = SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(now)
-                  clockWidgetDate?.text = SimpleDateFormat("EEEE, d MMMM yyyy", Locale("he")).format(now)
+                  clockWidgetDate?.text = SimpleDateFormat("EEEE, d MMMM yyyy", loc).format(now)
                   val hebTv = clockWidgetHebrewDate
                   if (hebTv != null) {
                       if (isHybridCalendarEnabled()) {
@@ -3593,14 +3887,14 @@ jobs:
 
               private fun createMiniChip(
                   label: String,
-                  bgColor: Int = Color.parseColor("#2A2E39"),
+                  bgColor: Int = Color.parseColor("#252A36"),
                   onClick: () -> Unit
               ): TextView {
                   return TextView(this).apply {
                       text = label
                       setTextColor(Color.WHITE)
                       textSize = 10f
-                      setPadding(dp(7), dp(5), dp(7), dp(5))
+                      setPadding(dp(8), dp(5), dp(8), dp(5))
                       background = createGlassPill(bgColor, 8)
                       layoutParams = LinearLayout.LayoutParams(
                           ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -3612,7 +3906,7 @@ jobs:
 
               private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
 
-              // ==================== ADAPTERS ====================
+              // ==================== ADAPTERS (LTR DEFAULT / RTL OPTIONAL) ====================
 
               inner class DesktopItemsAdapter(private val items: List<DesktopItem>) : BaseAdapter() {
                   override fun getCount(): Int = items.size
@@ -3622,7 +3916,9 @@ jobs:
                   override fun getView(position: Int, convertView: View?, parent: ViewGroup?): View {
                       val item = items[position]
                       val iconSize = prefs.getInt("icon_size_dp", 36)
+                      val badgeGravity = if (isEnglish()) (Gravity.BOTTOM or Gravity.LEFT) else (Gravity.BOTTOM or Gravity.RIGHT)
                       return LinearLayout(this@MainActivity).apply {
+                          layoutDirection = dir()
                           orientation = LinearLayout.VERTICAL
                           gravity = Gravity.CENTER
                           setPadding(dp(2), dp(4), dp(2), dp(4))
@@ -3635,11 +3931,10 @@ jobs:
                               layoutParams = FrameLayout.LayoutParams(dp(iconSize), dp(iconSize), Gravity.CENTER)
                           })
 
-                          // Windows shortcut badge (↗) on external app shortcuts just like HyperDroid
                           if (item.type == DesktopItemType.APP) {
                               iconContainer.addView(ImageView(this@MainActivity).apply {
                                   setImageResource(R.drawable.ic_shortcut_badge)
-                                  layoutParams = FrameLayout.LayoutParams(dp(12), dp(12), Gravity.BOTTOM or Gravity.START)
+                                  layoutParams = FrameLayout.LayoutParams(dp(12), dp(12), badgeGravity)
                               })
                           }
 
@@ -3674,6 +3969,7 @@ jobs:
                   override fun getView(position: Int, convertView: View?, parent: ViewGroup?): View {
                       val item = items[position]
                       return LinearLayout(this@MainActivity).apply {
+                          layoutDirection = dir()
                           orientation = LinearLayout.VERTICAL
                           gravity = Gravity.CENTER
                           setPadding(dp(2), dp(4), dp(2), dp(4))
@@ -3705,6 +4001,7 @@ jobs:
                   override fun getView(position: Int, convertView: View?, parent: ViewGroup?): View {
                       val f = items[position]
                       return LinearLayout(this@MainActivity).apply {
+                          layoutDirection = dir()
                           orientation = LinearLayout.HORIZONTAL
                           gravity = Gravity.CENTER_VERTICAL
                           setPadding(dp(10), dp(7), dp(10), dp(7))
@@ -3723,12 +4020,13 @@ jobs:
                               text = f.name
                               setTextColor(Color.WHITE)
                               textSize = 11f
+                              gravity = startGravity()
                               maxLines = 1
                               ellipsize = TextUtils.TruncateAt.END
                               layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
                           })
                           addView(TextView(this@MainActivity).apply {
-                              text = if (f.isDirectory) "Folder" else "${f.length() / 1024} KB"
+                              text = if (f.isDirectory) tr("תיקייה", "Folder") else "${f.length() / 1024} KB"
                               setTextColor(Color.parseColor("#94A3B8"))
                               textSize = 10f
                           })
