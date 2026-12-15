@@ -59,8 +59,8 @@ jobs:
                   applicationId = "com.example.windesktop"
                   minSdk = 26
                   targetSdk = 34
-                  versionCode = 23
-                  versionName = "6.5"
+                  versionCode = 24
+                  versionName = "6.6"
               }
               compileOptions {
                   sourceCompatibility = JavaVersion.VERSION_17
@@ -193,14 +193,10 @@ jobs:
           cat << 'EOF' > app/src/main/java/com/example/windesktop/MainActivity.kt
           package com.example.windesktop
 
-          import android.Manifest
           import android.annotation.SuppressLint
-          import android.app.ActivityManager
           import android.app.ActivityOptions
-          import android.app.NotificationManager
           import android.bluetooth.BluetoothManager
           import android.content.*
-          import android.content.pm.PackageManager
           import android.graphics.Color
           import android.graphics.PixelFormat
           import android.graphics.Rect
@@ -220,19 +216,16 @@ jobs:
           import android.text.TextUtils
           import android.text.TextWatcher
           import android.view.*
-          import android.view.inputmethod.EditorInfo
           import android.webkit.*
           import android.widget.*
           import androidx.appcompat.app.AlertDialog
           import androidx.appcompat.app.AppCompatActivity
-          import androidx.core.app.ActivityCompat
           import androidx.core.content.ContextCompat
           import androidx.core.content.FileProvider
           import org.json.JSONArray
           import org.json.JSONObject
           import java.io.File
           import java.io.FileOutputStream
-          import java.nio.charset.StandardCharsets
           import java.text.SimpleDateFormat
           import java.util.*
           import java.util.zip.ZipEntry
@@ -295,15 +288,15 @@ jobs:
               private var explorerCurrentDir: File = Environment.getExternalStorageDirectory()
               private lateinit var explorerPathText: TextView
               private lateinit var explorerListView: ListView
-              private lateinit var explorerPermBanner: LinearLayout
               private var explorerItems: List<File> = emptyList()
               private var settingsWindow: LinearLayout? = null
               private var settingsMinimized = false
               private var folderWindow: LinearLayout? = null
               private var activeFolderId: String? = null
 
-              private var externalOverlayView: View? = null
+              private val overlayViews = mutableListOf<View>()
               private var activeExternalPkg: String? = null
+              private var currentFreeformBounds: Rect? = null
               private var torchEnabled = false
               private var lastBatteryPct = -1
               private var lastIsCharging = false
@@ -349,7 +342,7 @@ jobs:
 
               override fun onCreate(savedInstanceState: Bundle?) {
                   super.onCreate(savedInstanceState)
-                  prefs = getSharedPreferences("windesktop_v65_prefs", Context.MODE_PRIVATE)
+                  prefs = getSharedPreferences("windesktop_v66_prefs", Context.MODE_PRIVATE)
                   window.decorView.layoutDirection = dir()
                   loadInstalledApps()
                   initDefaultDesktopStateIfNeeded()
@@ -361,6 +354,19 @@ jobs:
                       if (sticky != null) batteryReceiver.onReceive(this, sticky)
                   } catch (_: Throwable) {}
                   uiHandler.post(statusRunnable)
+                  promptOverlaySetupOnNonSamsungIfNeeded()
+              }
+
+              private fun promptOverlaySetupOnNonSamsungIfNeeded() {
+                  if (!isNonSamsungCustomFrameEnabled() || Settings.canDrawOverlays(this)) return
+                  if (prefs.getBoolean("overlay_prompt_shown", false)) return
+                  prefs.edit().putBoolean("overlay_prompt_shown", true).apply()
+                  AlertDialog.Builder(this)
+                      .setTitle(tr("הפעלת מסגרת חלונות צפים", "Enable Floating Window Frame"))
+                      .setMessage(tr("המכשיר אינו סמסונג. כדי להציג מסגרת גרירה, שינוי גודל וכפתורי מזעור/סגירה מעל אפליקציות צפות, יש לאשר הרשאת 'הצגה מעל אפליקציות'.", "To display a draggable, resizable window frame with Minimize/Close buttons over floating apps on non-Samsung devices, grant 'Display over other apps' permission."))
+                      .setPositiveButton(tr("אשר עכשיו", "Grant Now")) { _, _ -> requestOverlayPermission() }
+                      .setNegativeButton(tr("אחר כך", "Later"), null)
+                      .show()
               }
 
               override fun onNewIntent(intent: Intent?) {
@@ -391,21 +397,25 @@ jobs:
               private fun isNonSamsungCustomFrameEnabled(): Boolean = prefs.getBoolean("non_samsung_custom_frame", !isSamsungDevice())
               private fun isFreeformModeEnabled(): Boolean = prefs.getBoolean("launch_mode_freeform", true)
 
-              private fun buildFreeformActivityOptions(): Bundle? {
+              private fun computeNextFreeformBounds(): Rect {
+                  val dm = resources.displayMetrics
+                  val screenW = dm.widthPixels
+                  val screenH = dm.heightPixels
+                  val headerH = dp(38)
+                  val winW = (screenW * 0.84f).toInt().coerceAtLeast(dp(260))
+                  val winH = (screenH * 0.66f).toInt().coerceAtLeast(dp(280))
+                  val shift = (freeformLaunchOffset % 4) * dp(12)
+                  freeformLaunchOffset++
+                  val left = ((screenW - winW) / 2 + shift).coerceIn(dp(8), (screenW - winW - dp(8)).coerceAtLeast(dp(8)))
+                  val top = (headerH + dp(24) + shift).coerceIn(headerH + dp(12), (screenH - winH - dp(54)).coerceAtLeast(headerH + dp(12)))
+                  return Rect(left, top, left + winW, top + winH)
+              }
+
+              private fun buildFreeformActivityOptions(bounds: Rect): Bundle? {
                   if (!isFreeformModeEnabled()) return null
                   return try {
-                      val dm = resources.displayMetrics
-                      val screenW = dm.widthPixels
-                      val screenH = dm.heightPixels
-                      val topOffset = if (isNonSamsungCustomFrameEnabled()) dp(40) else dp(12)
-                      val winW = (screenW * 0.85f).toInt().coerceAtLeast(dp(280))
-                      val winH = (screenH * 0.72f).toInt().coerceAtLeast(dp(300))
-                      val shift = (freeformLaunchOffset % 4) * dp(12)
-                      freeformLaunchOffset++
-                      val left = ((screenW - winW) / 2 + shift).coerceIn(dp(6), (screenW - winW).coerceAtLeast(dp(6)))
-                      val top = (topOffset + shift).coerceIn(topOffset, (screenH - winH - dp(48)).coerceAtLeast(topOffset))
                       val options = ActivityOptions.makeBasic()
-                      options.setLaunchBounds(Rect(left, top, left + winW, top + winH))
+                      options.setLaunchBounds(bounds)
                       try {
                           ActivityOptions::class.java.getMethod("setLaunchWindowingMode", Int::class.javaPrimitiveType).invoke(options, 5)
                       } catch (_: Throwable) {}
@@ -413,9 +423,20 @@ jobs:
                   } catch (_: Throwable) { null }
               }
 
-              private fun startFloatingIntent(intent: Intent) {
+              private fun relaunchExternalWithBounds(pkg: String, bounds: Rect) {
+                  try {
+                      val intent = packageManager.getLaunchIntentForPackage(pkg) ?: return
+                      intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
+                      val bundle = buildFreeformActivityOptions(bounds)
+                      if (bundle != null) startActivity(intent, bundle)
+                  } catch (_: Throwable) {}
+              }
+
+              private fun startFloatingIntent(intent: Intent, customBounds: Rect? = null) {
                   intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
-                  val bundle = buildFreeformActivityOptions()
+                  val bounds = customBounds ?: computeNextFreeformBounds()
+                  currentFreeformBounds = bounds
+                  val bundle = buildFreeformActivityOptions(bounds)
                   if (bundle != null) {
                       try { startActivity(intent, bundle); return } catch (_: Throwable) {}
                   }
@@ -448,32 +469,61 @@ jobs:
               }
 
               @SuppressLint("ClickableViewAccessibility")
-              private fun showExternalOverlayBar(pkg: String, appLabel: String) {
-                  if (!isNonSamsungCustomFrameEnabled() || !Settings.canDrawOverlays(this)) return
+              private fun showExternalOverlayFrame(pkg: String, appLabel: String, initialBounds: Rect) {
+                  if (!isNonSamsungCustomFrameEnabled()) return
+                  if (!Settings.canDrawOverlays(this)) {
+                      Toast.makeText(this, tr("הפעל הרשאת הצגה מעל אפליקציות בהגדרות להצגת מסגרת חלון", "Grant Overlay permission in Settings for window frame"), Toast.LENGTH_SHORT).show()
+                      return
+                  }
                   hideExternalOverlayBar()
                   activeExternalPkg = pkg
+
                   try {
                       val wm = getSystemService(Context.WINDOW_SERVICE) as WindowManager
-                      val bar = LinearLayout(this).apply {
+                      val overlayType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY else @Suppress("DEPRECATION") WindowManager.LayoutParams.TYPE_PHONE
+                      val dm = resources.displayMetrics
+                      val headerH = dp(38)
+                      val footerH = dp(24)
+
+                      var winX = initialBounds.left
+                      var winY = (initialBounds.top - headerH).coerceAtLeast(dp(12))
+                      var winW = initialBounds.width()
+                      var winH = initialBounds.height()
+                      var isMax = false
+                      var savedRect = Rect(winX, winY, winX + winW, winY + winH)
+
+                      val topBar = LinearLayout(this).apply {
                           layoutDirection = dir()
                           orientation = LinearLayout.HORIZONTAL
                           gravity = Gravity.CENTER_VERTICAL
                           setPadding(dp(10), dp(2), dp(8), dp(2))
-                          background = createGlassPill(Color.parseColor("#F51E2430"), 12, Color.parseColor("#6660CDFF"))
+                          background = GradientDrawable().apply {
+                              setColor(Color.parseColor("#FA1E2430"))
+                              cornerRadii = floatArrayOf(dp(12).toFloat(), dp(12).toFloat(), dp(12).toFloat(), dp(12).toFloat(), 0f, 0f, 0f, 0f)
+                              setStroke(dp(1), Color.parseColor("#60CDFF"))
+                          }
                       }
-                      bar.addView(TextView(this).apply { text = "⋮⋮"; setTextColor(Color.parseColor("#60CDFF")); textSize = 14f; setPadding(dp(2), 0, dp(6), 0) })
-                      bar.addView(TextView(this).apply {
+                      topBar.addView(TextView(this).apply { text = "⋮⋮"; setTextColor(Color.parseColor("#60CDFF")); textSize = 15f; setPadding(dp(2), 0, dp(6), 0) })
+                      topBar.addView(TextView(this).apply {
                           text = appLabel; setTextColor(Color.WHITE); textSize = 12f; typeface = Typeface.DEFAULT_BOLD
                           gravity = startGravity(); maxLines = 1; ellipsize = TextUtils.TruncateAt.END
                           layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
                       })
-                      bar.addView(TextView(this).apply {
+                      topBar.addView(TextView(this).apply {
                           text = "—"; setTextColor(Color.WHITE); textSize = 13f; typeface = Typeface.DEFAULT_BOLD
                           setPadding(dp(10), dp(2), dp(10), dp(2)); background = createGlassPill(Color.parseColor("#2A3244"), 6)
-                          layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(6) }
+                          layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(5) }
                           setOnClickListener { minimizeExternalAppToTaskbar(pkg) }
                       })
-                      bar.addView(TextView(this).apply {
+
+                      val maxBtn = TextView(this).apply {
+                          text = "▢"; setTextColor(Color.parseColor("#60CDFF")); textSize = 13f; typeface = Typeface.DEFAULT_BOLD
+                          setPadding(dp(10), dp(2), dp(10), dp(2)); background = createGlassPill(Color.parseColor("#2A3244"), 6)
+                          layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(5) }
+                      }
+                      topBar.addView(maxBtn)
+
+                      topBar.addView(TextView(this).apply {
                           text = "✕"; setTextColor(Color.parseColor("#FCA5A5")); textSize = 13f; typeface = Typeface.DEFAULT_BOLD
                           setPadding(dp(10), dp(2), dp(10), dp(2)); background = createGlassPill(Color.parseColor("#451A1A"), 6)
                           setOnClickListener {
@@ -481,32 +531,111 @@ jobs:
                               startActivity(Intent(this@MainActivity, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
                           }
                       })
-                      val overlayType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY else @Suppress("DEPRECATION") WindowManager.LayoutParams.TYPE_PHONE
-                      val params = WindowManager.LayoutParams((resources.displayMetrics.widthPixels * 0.92f).toInt(), dp(36), overlayType, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN, PixelFormat.TRANSLUCENT).apply {
-                          gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-                          y = dp(28)
+
+                      val bottomBar = LinearLayout(this).apply {
+                          layoutDirection = dir()
+                          orientation = LinearLayout.HORIZONTAL
+                          gravity = Gravity.CENTER_VERTICAL
+                          setPadding(dp(8), 0, dp(8), 0)
+                          background = GradientDrawable().apply {
+                              setColor(Color.parseColor("#FA161B26"))
+                              cornerRadii = floatArrayOf(0f, 0f, 0f, 0f, dp(10).toFloat(), dp(10).toFloat(), dp(10).toFloat(), dp(10).toFloat())
+                              setStroke(dp(1), Color.parseColor("#60CDFF"))
+                          }
                       }
-                      var initX = 0; var initY = 0; var touchX = 0f; var touchY = 0f
-                      bar.setOnTouchListener { _, ev ->
+                      bottomBar.addView(TextView(this).apply {
+                          text = tr("גרור כותרת להזזה • פינה לשינוי גודל", "Drag bar to move • Corner to resize")
+                          setTextColor(Color.parseColor("#94A3B8")); textSize = 9.5f; gravity = startGravity()
+                          layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                      })
+                      val resizeGrip = TextView(this).apply {
+                          text = if (isEnglish()) "◢" else "◣"
+                          setTextColor(Color.parseColor("#60CDFF")); textSize = 15f; setPadding(dp(10), 0, dp(4), 0)
+                      }
+                      bottomBar.addView(resizeGrip)
+
+                      val topParams = WindowManager.LayoutParams(winW, headerH, overlayType, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN, PixelFormat.TRANSLUCENT).apply {
+                          gravity = Gravity.TOP or Gravity.LEFT; x = winX; y = winY
+                      }
+                      val bottomParams = WindowManager.LayoutParams(winW, footerH, overlayType, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN, PixelFormat.TRANSLUCENT).apply {
+                          gravity = Gravity.TOP or Gravity.LEFT; x = winX; y = winY + headerH + winH
+                      }
+
+                      fun syncPositions(applyToActivity: Boolean) {
+                          topParams.x = winX; topParams.y = winY; topParams.width = winW
+                          bottomParams.x = winX; bottomParams.y = (winY + headerH + winH).coerceAtMost(dm.heightPixels - footerH - dp(4)); bottomParams.width = winW
+                          try { wm.updateViewLayout(topBar, topParams); wm.updateViewLayout(bottomBar, bottomParams) } catch (_: Throwable) {}
+                          if (applyToActivity) {
+                              val appRect = Rect(winX, winY + headerH, winX + winW, winY + headerH + winH)
+                              currentFreeformBounds = appRect
+                              relaunchExternalWithBounds(pkg, appRect)
+                          }
+                      }
+
+                      maxBtn.setOnClickListener {
+                          if (!isMax) {
+                              savedRect = Rect(winX, winY, winX + winW, winY + winH)
+                              isMax = true; winX = 0; winY = dp(10); winW = dm.widthPixels; winH = (dm.heightPixels - headerH - footerH - dp(20)).coerceAtLeast(dp(240))
+                              maxBtn.text = "❐"
+                          } else {
+                              isMax = false; winX = savedRect.left; winY = savedRect.top; winW = savedRect.width(); winH = savedRect.height()
+                              maxBtn.text = "▢"
+                          }
+                          syncPositions(true)
+                      }
+
+                      var dragStartX = 0; var dragStartY = 0; var touchStartX = 0f; var touchStartY = 0f
+                      topBar.setOnTouchListener { _, ev ->
+                          if (isMax) return@setOnTouchListener false
                           when (ev.action) {
-                              MotionEvent.ACTION_DOWN -> { initX = params.x; initY = params.y; touchX = ev.rawX; touchY = ev.rawY; true }
+                              MotionEvent.ACTION_DOWN -> { dragStartX = winX; dragStartY = winY; touchStartX = ev.rawX; touchStartY = ev.rawY; true }
                               MotionEvent.ACTION_MOVE -> {
-                                  params.x = initX + (ev.rawX - touchX).toInt()
-                                  params.y = (initY + (ev.rawY - touchY).toInt()).coerceAtLeast(dp(10))
-                                  try { wm.updateViewLayout(bar, params) } catch (_: Throwable) {}
-                                  true
+                                  winX = (dragStartX + (ev.rawX - touchStartX).toInt()).coerceIn(0, (dm.widthPixels - winW).coerceAtLeast(0))
+                                  winY = (dragStartY + (ev.rawY - touchStartY).toInt()).coerceIn(dp(8), (dm.heightPixels - headerH - footerH - dp(80)).coerceAtLeast(dp(8)))
+                                  syncPositions(false); true
                               }
+                              MotionEvent.ACTION_UP -> { syncPositions(true); true }
                               else -> false
                           }
                       }
-                      wm.addView(bar, params)
-                      externalOverlayView = bar
+
+                      var resStartW = 0; var resStartH = 0; var resStartX = 0; var rTouchX = 0f; var rTouchY = 0f
+                      resizeGrip.setOnTouchListener { _, ev ->
+                          when (ev.action) {
+                              MotionEvent.ACTION_DOWN -> {
+                                  isMax = false; maxBtn.text = "▢"
+                                  resStartW = winW; resStartH = winH; resStartX = winX; rTouchX = ev.rawX; rTouchY = ev.rawY; true
+                              }
+                              MotionEvent.ACTION_MOVE -> {
+                                  val dx = (ev.rawX - rTouchX).toInt(); val dy = (ev.rawY - rTouchY).toInt()
+                                  val minW = dp(200); val minH = dp(180)
+                                  if (isEnglish()) {
+                                      winW = (resStartW + dx).coerceIn(minW, dm.widthPixels - winX)
+                                  } else {
+                                      winW = (resStartW - dx).coerceIn(minW, resStartX + resStartW)
+                                      winX = (resStartX + (resStartW - winW)).coerceAtLeast(0)
+                                  }
+                                  winH = (resStartH + dy).coerceIn(minH, dm.heightPixels - winY - headerH - footerH - dp(8))
+                                  syncPositions(false); true
+                              }
+                              MotionEvent.ACTION_UP -> { syncPositions(true); true }
+                              else -> false
+                          }
+                      }
+
+                      wm.addView(topBar, topParams)
+                      wm.addView(bottomBar, bottomParams)
+                      overlayViews.add(topBar)
+                      overlayViews.add(bottomBar)
                   } catch (_: Throwable) {}
               }
 
               private fun hideExternalOverlayBar() {
-                  externalOverlayView?.let { try { (getSystemService(Context.WINDOW_SERVICE) as WindowManager).removeView(it) } catch (_: Throwable) {} }
-                  externalOverlayView = null
+                  val wm = getSystemService(Context.WINDOW_SERVICE) as? WindowManager
+                  for (v in overlayViews) {
+                      try { wm?.removeView(v) } catch (_: Throwable) {}
+                  }
+                  overlayViews.clear()
                   activeExternalPkg = null
               }
 
@@ -622,26 +751,20 @@ jobs:
               } catch (_: Throwable) { "" }
 
               private fun initDefaultDesktopStateIfNeeded() {
-                  if (prefs.getBoolean("v65_initialized", false)) return
+                  if (prefs.getBoolean("v66_initialized", false)) return
                   prefs.edit()
                       .putStringSet("desktop_apps", allApps.take(5).map { it.packageName }.toSet())
                       .putString("active_widgets_json", """["clock","calendar"]""")
                       .putString("ui_lang", "en")
                       .putBoolean("non_samsung_custom_frame", !isSamsungDevice())
                       .putBoolean("launch_mode_freeform", true)
-                      .putBoolean("v65_initialized", true).apply()
+                      .putBoolean("v66_initialized", true).apply()
               }
 
               private fun getActiveWidgets(): MutableList<String> {
                   val list = mutableListOf<String>()
                   try { val arr = JSONArray(prefs.getString("active_widgets_json", """["clock","calendar"]""") ?: "[]"); for (i in 0 until arr.length()) list.add(arr.getString(i)) } catch (_: Throwable) {}
                   return list
-              }
-
-              private fun saveActiveWidgets(list: List<String>) {
-                  val arr = JSONArray(); list.distinct().forEach { arr.put(it) }
-                  prefs.edit().putString("active_widgets_json", arr.toString()).apply()
-                  renderDesktopWidgets()
               }
 
               private fun getDesktopAppPackages(): MutableSet<String> = prefs.getStringSet("desktop_apps", emptySet())?.toMutableSet() ?: mutableSetOf()
@@ -679,9 +802,7 @@ jobs:
               private fun toggleWifiFromQuickPanel() {
                   try {
                       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) startActivity(Intent(Settings.Panel.ACTION_WIFI).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                      else {
-                          @Suppress("DEPRECATION") (applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager)?.let { it.isWifiEnabled = !it.isWifiEnabled }
-                      }
+                      else { @Suppress("DEPRECATION") (applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager)?.let { it.isWifiEnabled = !it.isWifiEnabled } }
                   } catch (_: Throwable) { startActivity(Intent(Settings.ACTION_WIFI_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
               }
 
@@ -692,11 +813,7 @@ jobs:
               private fun cycleRingerMode() {
                   try {
                       val am = getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return
-                      am.ringerMode = when (am.ringerMode) {
-                          AudioManager.RINGER_MODE_NORMAL -> AudioManager.RINGER_MODE_VIBRATE
-                          AudioManager.RINGER_MODE_VIBRATE -> AudioManager.RINGER_MODE_NORMAL
-                          else -> AudioManager.RINGER_MODE_NORMAL
-                      }
+                      am.ringerMode = if (am.ringerMode == AudioManager.RINGER_MODE_NORMAL) AudioManager.RINGER_MODE_VIBRATE else AudioManager.RINGER_MODE_NORMAL
                       updateTrayIndicators(); refreshQuickControlsUi()
                   } catch (_: Throwable) {}
               }
@@ -1095,7 +1212,6 @@ jobs:
                       explorerWindow = createManagedFloatingWindow(tr("סייר הקבצים", "File Explorer"), R.drawable.ic_ui_explorer, w, h, { minimizeExplorer() }, { closeExplorer() }) { body ->
                           explorerPathText = TextView(this).apply { text = explorerCurrentDir.absolutePath; setTextColor(Color.parseColor("#60CDFF")); textSize = 10f; setPadding(dp(10), dp(4), dp(10), dp(4)) }
                           body.addView(explorerPathText)
-                          explorerPermBanner = LinearLayout(this).apply { visibility = View.GONE }
                           explorerListView = ListView(this).apply {
                               layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
                               setOnItemClickListener { _, _, pos, _ -> val f = explorerItems[pos]; if (f.isDirectory) refreshExplorerDir(f) }
@@ -1121,19 +1237,34 @@ jobs:
               private fun openOrToggleSettingsWindow() {
                   if (settingsWindow == null) {
                       val w = minOf(dp(440), (resources.displayMetrics.widthPixels * 0.90).toInt())
-                      val h = minOf(dp(420), (resources.displayMetrics.heightPixels * 0.75).toInt())
+                      val h = minOf(dp(440), (resources.displayMetrics.heightPixels * 0.78).toInt())
                       settingsWindow = createManagedFloatingWindow(tr("הגדרות", "Settings"), R.drawable.ic_ui_settings, w, h, { minimizeSettingsWindow() }, { closeSettingsWindow() }) { body ->
+                          val scroll = ScrollView(this).apply { layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f) }
                           val content = LinearLayout(this).apply { layoutDirection = dir(); orientation = LinearLayout.VERTICAL; setPadding(dp(12), dp(10), dp(12), dp(12)) }
-                          content.addView(createSwitchRow(tr("🪟 מעטפת חלונות צפים (סרגל עליון)", "🪟 Custom Floating Window Bar"), isNonSamsungCustomFrameEnabled()) { prefs.edit().putBoolean("non_samsung_custom_frame", it).apply() })
+                          content.addView(createSwitchRow(tr("🪟 מעטפת חלונות צפים (סרגל עליון ותחתון)", "🪟 Custom Floating Window Frame"), isNonSamsungCustomFrameEnabled()) { prefs.edit().putBoolean("non_samsung_custom_frame", it).apply() })
                           content.addView(createSwitchRow("🌐 ממשק בעברית (Hebrew RTL)", !isEnglish()) { if (it == isEnglish()) toggleLanguageAndRebuild() })
                           content.addView(createSwitchRow(tr("✡️ לוח שנה עברי משולב", "✡️ Hybrid Hebrew Calendar"), isHybridCalendarEnabled()) { prefs.edit().putBoolean("hybrid_hebrew_calendar", it).apply(); renderDesktopWidgets() })
                           content.addView(createSwitchRow(tr("📐 מצב Freeform לחלונות", "📐 Freeform Window Mode"), isFreeformModeEnabled()) { prefs.edit().putBoolean("launch_mode_freeform", it).apply(); updateStartWindowModeChip() })
+
+                          val overlayGranted = Settings.canDrawOverlays(this)
                           content.addView(TextView(this).apply {
-                              text = tr("🔓 אשר הרשאת הצגה מעל אפליקציות", "🔓 Grant Overlay Permission"); setTextColor(Color.WHITE); textSize = 11f
-                              setPadding(dp(10), dp(9), dp(10), dp(9)); background = createGlassPill(Color.parseColor("#0284C7"), 10)
+                              text = if (overlayGranted) tr("✅ הרשאת הצגה מעל אפליקציות פעילה", "✅ Overlay Permission Granted") else tr("🔓 חובה: אשר הצגה מעל אפליקציות למסגרת צפה", "🔓 Required: Grant Overlay Permission")
+                              setTextColor(Color.WHITE); textSize = 11f; typeface = Typeface.DEFAULT_BOLD
+                              setPadding(dp(10), dp(10), dp(10), dp(10)); background = createGlassPill(if (overlayGranted) Color.parseColor("#15803D") else Color.parseColor("#D97706"), 10)
+                              layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(8) }
                               setOnClickListener { requestOverlayPermission() }
                           })
-                          body.addView(content)
+
+                          content.addView(TextView(this).apply {
+                              text = tr("🛠️ פתח אפשרויות מפתחים (להפעלת Freeform באנדרואיד)", "🛠️ Open Developer Options (Enable Freeform Windows)")
+                              setTextColor(Color.WHITE); textSize = 11f
+                              setPadding(dp(10), dp(10), dp(10), dp(10)); background = createGlassPill(Color.parseColor("#0284C7"), 10)
+                              setOnClickListener {
+                                  try { startActivity(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                                  catch (_: Throwable) { startActivity(Intent(Settings.ACTION_DEVICE_INFO_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                              }
+                          })
+                          scroll.addView(content); body.addView(scroll)
                       }
                       settingsMinimized = false
                       registerTask(TaskWindowItem("internal.settings", tr("הגדרות", "Settings"), ContextCompat.getDrawable(this, R.drawable.ic_ui_settings), false, { if (settingsMinimized) restoreSettingsWindow() else minimizeSettingsWindow() }, { closeSettingsWindow() }))
@@ -1224,14 +1355,19 @@ jobs:
               private fun launchApp(app: AppEntry) {
                   try {
                       val intent = packageManager.getLaunchIntentForPackage(app.packageName) ?: return
-                      startFloatingIntent(intent)
-                      showExternalOverlayBar(app.packageName, app.label)
+                      val bounds = computeNextFreeformBounds()
+                      startFloatingIntent(intent, bounds)
+                      showExternalOverlayFrame(app.packageName, app.label, bounds)
                       registerTask(TaskWindowItem(app.packageName, app.label, app.icon, false, {
                           val current = openTasks[app.packageName]
                           if (current != null && !current.isMinimized) minimizeExternalAppToTaskbar(app.packageName)
                           else {
                               updateTaskMinimized(app.packageName, false)
-                              packageManager.getLaunchIntentForPackage(app.packageName)?.let { startFloatingIntent(it); showExternalOverlayBar(app.packageName, app.label) }
+                              val nextBounds = currentFreeformBounds ?: computeNextFreeformBounds()
+                              packageManager.getLaunchIntentForPackage(app.packageName)?.let {
+                                  startFloatingIntent(it, nextBounds)
+                                  showExternalOverlayFrame(app.packageName, app.label, nextBounds)
+                              }
                           }
                       }, { removeTask(app.packageName); if (activeExternalPkg == app.packageName) hideExternalOverlayBar() }))
                   } catch (e: Throwable) { Toast.makeText(this, "${e.message}", Toast.LENGTH_SHORT).show() }
