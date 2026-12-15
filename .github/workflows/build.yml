@@ -4229,4 +4229,296 @@ jobs:
                               isMinimized = false,
                               onToggle = {
                                   val current = openTasks[app.packageName]
-                                  if (
+                                  if (current != null && !current.isMinimized) {
+                                      minimizeExternalAppToTaskbar(app.packageName)
+                                  } else {
+                                      updateTaskMinimized(app.packageName, false)
+                                      val relaunch = packageManager.getLaunchIntentForPackage(app.packageName)
+                                      if (relaunch != null) {
+                                          startFloatingIntent(relaunch)
+                                          showExternalOverlayBar(app.packageName, app.label)
+                                      }
+                                  }
+                              },
+                              onClose = {
+                                  removeTask(app.packageName)
+                                  if (activeExternalPkg == app.packageName) hideExternalOverlayBar()
+                              }
+                          )
+                      )
+                  } catch (e: Throwable) {
+                      addAlert(tr("שגיאה בפתיחת ${app.label}", "Error opening ${app.label}"))
+                      Toast.makeText(this, "${tr("שגיאה", "Error")}: ${e.message}", Toast.LENGTH_SHORT).show()
+                  }
+              }
+
+              private fun registerTask(item: TaskWindowItem) {
+                  openTasks[item.id] = item
+                  renderTaskbarWindows()
+              }
+
+              private fun updateTaskMinimized(id: String, minimized: Boolean) {
+                  val current = openTasks[id] ?: return
+                  openTasks[id] = current.copy(isMinimized = minimized)
+                  renderTaskbarWindows()
+              }
+
+              private fun removeTask(id: String) {
+                  openTasks.remove(id)
+                  renderTaskbarWindows()
+              }
+
+              private fun renderTaskbarWindows() {
+                  if (!::taskbarWindowsBar.isInitialized) return
+                  val layoutDir = dir()
+                  taskbarWindowsBar.removeAllViews()
+
+                  for (task in openTasks.values) {
+                      val chip = LinearLayout(this).apply {
+                          layoutDirection = layoutDir
+                          orientation = LinearLayout.HORIZONTAL
+                          gravity = Gravity.CENTER_VERTICAL
+                          setPadding(dp(8), dp(3), dp(8), dp(3))
+                          background = GradientDrawable().apply {
+                              setColor(
+                                  if (task.isMinimized) Color.parseColor("#1E232E")
+                                  else Color.parseColor("#2A3244")
+                              )
+                              cornerRadius = dp(8).toFloat()
+                              setStroke(
+                                  dp(1),
+                                  if (task.isMinimized) Color.parseColor("#25FFFFFF")
+                                  else Color.parseColor("#9960CDFF")
+                              )
+                          }
+                          layoutParams = LinearLayout.LayoutParams(
+                              ViewGroup.LayoutParams.WRAP_CONTENT,
+                              dp(32)
+                          ).apply { marginEnd = dp(4) }
+                          setOnClickListener { task.onToggle() }
+                          setOnLongClickListener {
+                              task.onClose()
+                              true
+                          }
+                      }
+
+                      if (task.icon != null) {
+                          chip.addView(ImageView(this).apply {
+                              setImageDrawable(task.icon)
+                              layoutParams = LinearLayout.LayoutParams(dp(16), dp(16)).apply {
+                                  marginEnd = dp(5)
+                              }
+                          })
+                      }
+
+                      val prefix = if (task.isMinimized) "▫ " else ""
+                      chip.addView(TextView(this).apply {
+                          text = "$prefix${task.title}"
+                          setTextColor(if (task.isMinimized) Color.parseColor("#94A3B8") else Color.WHITE)
+                          textSize = 10f
+                          maxLines = 1
+                          ellipsize = TextUtils.TruncateAt.END
+                          maxWidth = dp(78)
+                      })
+
+                      taskbarWindowsBar.addView(chip)
+                  }
+              }
+
+              private fun updateClock() {
+                  val now = Date()
+                  val loc = if (isEnglish()) Locale.ENGLISH else Locale("he")
+                  if (::trayDateTimeText.isInitialized) {
+                      val time = SimpleDateFormat("HH:mm", Locale.getDefault()).format(now)
+                      val date = SimpleDateFormat(if (isEnglish()) "MM/dd/yyyy" else "dd-MM-yyyy", Locale.getDefault()).format(now)
+                      trayDateTimeText.text = "$time\n$date"
+                  }
+                  clockWidgetTime?.text = SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(now)
+                  clockWidgetDate?.text = SimpleDateFormat("EEEE, d MMMM yyyy", loc).format(now)
+                  val hebTv = clockWidgetHebrewDate
+                  if (hebTv != null) {
+                      if (isHybridCalendarEnabled()) {
+                          hebTv.visibility = View.VISIBLE
+                          hebTv.text = formatFullHebrewDate(now.time)
+                      } else {
+                          hebTv.visibility = View.GONE
+                      }
+                  }
+              }
+
+              private fun createGlassPill(fillColor: Int, radiusDp: Int, strokeColor: Int? = null): GradientDrawable {
+                  return GradientDrawable().apply {
+                      setColor(fillColor)
+                      cornerRadius = dp(radiusDp).toFloat()
+                      if (strokeColor != null) setStroke(dp(1), strokeColor)
+                  }
+              }
+
+              private fun createMiniChip(
+                  label: String,
+                  bgColor: Int = Color.parseColor("#252A36"),
+                  onClick: () -> Unit
+              ): TextView {
+                  return TextView(this).apply {
+                      text = label
+                      setTextColor(Color.WHITE)
+                      textSize = 10f
+                      setPadding(dp(8), dp(5), dp(8), dp(5))
+                      background = createGlassPill(bgColor, 8)
+                      layoutParams = LinearLayout.LayoutParams(
+                          ViewGroup.LayoutParams.WRAP_CONTENT,
+                          ViewGroup.LayoutParams.WRAP_CONTENT
+                      ).apply { marginEnd = dp(4) }
+                      setOnClickListener { onClick() }
+                  }
+              }
+
+              private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
+
+              inner class DesktopItemsAdapter(private val items: List<DesktopItem>) : BaseAdapter() {
+                  override fun getCount(): Int = items.size
+                  override fun getItem(position: Int): Any = items[position]
+                  override fun getItemId(position: Int): Long = position.toLong()
+
+                  override fun getView(position: Int, convertView: View?, parent: ViewGroup?): View {
+                      val item = items[position]
+                      val iconSize = prefs.getInt("icon_size_dp", 36)
+                      val badgeGravity = if (isEnglish()) (Gravity.BOTTOM or Gravity.LEFT) else (Gravity.BOTTOM or Gravity.RIGHT)
+                      return LinearLayout(this@MainActivity).apply {
+                          layoutDirection = dir()
+                          orientation = LinearLayout.VERTICAL
+                          gravity = Gravity.CENTER
+                          setPadding(dp(2), dp(4), dp(2), dp(4))
+
+                          val iconContainer = FrameLayout(this@MainActivity).apply {
+                              layoutParams = LinearLayout.LayoutParams(dp(iconSize + 4), dp(iconSize + 4))
+                          }
+                          iconContainer.addView(ImageView(this@MainActivity).apply {
+                              setImageDrawable(item.icon)
+                              layoutParams = FrameLayout.LayoutParams(dp(iconSize), dp(iconSize), Gravity.CENTER)
+                          })
+
+                          if (item.type == DesktopItemType.APP) {
+                              iconContainer.addView(ImageView(this@MainActivity).apply {
+                                  setImageResource(R.drawable.ic_shortcut_badge)
+                                  layoutParams = FrameLayout.LayoutParams(dp(12), dp(12), badgeGravity)
+                              })
+                          }
+
+                          addView(iconContainer)
+                          addView(TextView(this@MainActivity).apply {
+                              text = item.title
+                              setTextColor(Color.WHITE)
+                              textSize = 10.5f
+                              maxLines = 2
+                              ellipsize = TextUtils.TruncateAt.END
+                              gravity = Gravity.CENTER
+                              setShadowLayer(3f, 1f, 1f, Color.BLACK)
+                              layoutParams = LinearLayout.LayoutParams(
+                                  ViewGroup.LayoutParams.MATCH_PARENT,
+                                  ViewGroup.LayoutParams.WRAP_CONTENT
+                              ).apply { topMargin = dp(2) }
+                          })
+                      }
+                  }
+              }
+
+              inner class StartMenuAdapter(private var items: List<DesktopItem>) : BaseAdapter() {
+                  fun updateList(newItems: List<DesktopItem>) {
+                      items = newItems
+                      notifyDataSetChanged()
+                  }
+
+                  override fun getCount(): Int = items.size
+                  override fun getItem(position: Int): Any = items[position]
+                  override fun getItemId(position: Int): Long = position.toLong()
+
+                  override fun getView(position: Int, convertView: View?, parent: ViewGroup?): View {
+                      val item = items[position]
+                      return LinearLayout(this@MainActivity).apply {
+                          layoutDirection = dir()
+                          orientation = LinearLayout.VERTICAL
+                          gravity = Gravity.CENTER
+                          setPadding(dp(2), dp(4), dp(2), dp(4))
+                          addView(ImageView(this@MainActivity).apply {
+                              setImageDrawable(item.icon)
+                              layoutParams = LinearLayout.LayoutParams(dp(36), dp(36))
+                          })
+                          addView(TextView(this@MainActivity).apply {
+                              text = item.title
+                              setTextColor(Color.WHITE)
+                              textSize = 10.5f
+                              maxLines = 1
+                              ellipsize = TextUtils.TruncateAt.END
+                              gravity = Gravity.CENTER
+                              layoutParams = LinearLayout.LayoutParams(
+                                  ViewGroup.LayoutParams.MATCH_PARENT,
+                                  ViewGroup.LayoutParams.WRAP_CONTENT
+                              ).apply { topMargin = dp(4) }
+                          })
+                      }
+                  }
+              }
+
+              inner class ExplorerAdapter(private val items: List<File>) : BaseAdapter() {
+                  override fun getCount(): Int = items.size
+                  override fun getItem(position: Int): Any = items[position]
+                  override fun getItemId(position: Int): Long = position.toLong()
+
+                  override fun getView(position: Int, convertView: View?, parent: ViewGroup?): View {
+                      val f = items[position]
+                      return LinearLayout(this@MainActivity).apply {
+                          layoutDirection = dir()
+                          orientation = LinearLayout.HORIZONTAL
+                          gravity = Gravity.CENTER_VERTICAL
+                          setPadding(dp(10), dp(7), dp(10), dp(7))
+                          addView(TextView(this@MainActivity).apply {
+                              text = when {
+                                  f.isDirectory -> "📁"
+                                  f.extension.lowercase() in listOf("doc", "docx") -> "📘"
+                                  f.extension.lowercase() in listOf("pdf", "txt", "xlsx") -> "📄"
+                                  f.extension.lowercase() in listOf("jpg", "jpeg", "png", "webp") -> "🖼️"
+                                  else -> "📃"
+                              }
+                              textSize = 15f
+                              layoutParams = LinearLayout.LayoutParams(dp(26), ViewGroup.LayoutParams.WRAP_CONTENT)
+                          })
+                          addView(TextView(this@MainActivity).apply {
+                              text = f.name
+                              setTextColor(Color.WHITE)
+                              textSize = 11f
+                              gravity = startGravity()
+                              maxLines = 1
+                              ellipsize = TextUtils.TruncateAt.END
+                              layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                          })
+                          addView(TextView(this@MainActivity).apply {
+                              text = if (f.isDirectory) tr("תיקייה", "Folder") else "${f.length() / 1024} KB"
+                              setTextColor(Color.parseColor("#94A3B8"))
+                              textSize = 10f
+                          })
+                      }
+                  }
+              }
+          }
+          EOF
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Build Debug APK
+        run: gradle assembleDebug --stacktrace
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: WinDesktop-Launcher
+          path: app/build/outputs/apk/debug/app-debug.apk
