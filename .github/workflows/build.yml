@@ -62,8 +62,8 @@ jobs:
                   applicationId = "com.example.windesktop"
                   minSdk = 26
                   targetSdk = 34
-                  versionCode = 18
-                  versionName = "6.0"
+                  versionCode = 19
+                  versionName = "6.1"
               }
 
               buildTypes {
@@ -95,8 +95,6 @@ jobs:
               <root-path name="root" path="." />
           </paths>
           EOF
-
-          # ==================== WINDOWS 11 FLUENT VECTOR ICONS ====================
 
           cat << 'EOF' > app/src/main/res/drawable/ic_win11_logo.xml
           <vector xmlns:android="http://schemas.android.com/apk/res/android"
@@ -402,7 +400,6 @@ jobs:
               private lateinit var rootLayout: RelativeLayout
               private lateinit var widgetsHostContainer: LinearLayout
 
-              // Live widget references
               private var clockWidgetTime: TextView? = null
               private var clockWidgetDate: TextView? = null
               private var clockWidgetHebrewDate: TextView? = null
@@ -417,7 +414,6 @@ jobs:
               private lateinit var startAppsGrid: GridView
               private lateinit var taskbarWindowsBar: LinearLayout
 
-              // Windows 11 System Tray indicators
               private lateinit var trayNotifIcon: TextView
               private lateinit var trayDateTimeText: TextView
               private lateinit var trayLangChip: TextView
@@ -425,7 +421,6 @@ jobs:
               private lateinit var trayVolumeIcon: TextView
               private lateinit var traySignalIcon: TextView
 
-              // Windows 11 Quick Settings Panel
               private lateinit var quickControlsPanel: LinearLayout
               private lateinit var quickWifiCard: LinearLayout
               private lateinit var quickWifiSub: TextView
@@ -441,7 +436,6 @@ jobs:
               private lateinit var quickBatteryDetail: TextView
               private lateinit var quickAlertsContainer: LinearLayout
 
-              // Floating Internal Windows
               private var notepadWindow: LinearLayout? = null
               private var notepadMinimized = false
 
@@ -463,10 +457,8 @@ jobs:
               private var folderWindow: LinearLayout? = null
               private var activeFolderId: String? = null
 
-              // Non-Samsung External App Floating Frame Overlay (System Alert Window)
               private var externalOverlayView: View? = null
               private var activeExternalPkg: String? = null
-              private var activeExternalLabel: String = ""
 
               private var torchEnabled = false
               private var batteryReceiverRegistered = false
@@ -506,8 +498,6 @@ jobs:
                       }
                   }
               }
-
-              // ==================== LANGUAGE & DIRECTION (DEFAULT: ENGLISH LTR) ====================
 
               private fun isEnglish(): Boolean {
                   return prefs.getString("ui_lang", "en") == "en"
@@ -564,7 +554,7 @@ jobs:
               override fun onCreate(savedInstanceState: Bundle?) {
                   super.onCreate(savedInstanceState)
                   try {
-                      prefs = getSharedPreferences("windesktop_v60_prefs", Context.MODE_PRIVATE)
+                      prefs = getSharedPreferences("windesktop_v61_prefs", Context.MODE_PRIVATE)
                       window.decorView.layoutDirection = dir()
                       loadInstalledApps()
                       initDefaultDesktopStateIfNeeded()
@@ -633,8 +623,6 @@ jobs:
                   }
               }
 
-              // ==================== NON-SAMSUNG CUSTOM WINDOW FRAME SETTINGS ====================
-
               private fun isSamsungDevice(): Boolean {
                   return Build.MANUFACTURER.equals("samsung", ignoreCase = true)
               }
@@ -675,7 +663,7 @@ jobs:
                               "setLaunchWindowingMode",
                               Int::class.javaPrimitiveType
                           )
-                          setModeMethod.invoke(options, 5) // WINDOWING_MODE_FREEFORM = 5
+                          setModeMethod.invoke(options, 5)
                       } catch (_: Throwable) {
                       }
                       options.toBundle()
@@ -697,7 +685,6 @@ jobs:
                   startActivity(intent)
               }
 
-              // Clean minimization back to WinDesktop taskbar (no Samsung bubble overwrite)
               private fun minimizeExternalAppToTaskbar(targetPackageName: String) {
                   updateTaskMinimized(targetPackageName, true)
                   hideExternalOverlayBar()
@@ -717,8 +704,6 @@ jobs:
                   }
                   if (changed) renderTaskbarWindows()
               }
-
-              // ==================== NON-SAMSUNG EXTERNAL FLOATING FRAME OVERLAY ====================
 
               private fun canDrawOverlaysSafe(): Boolean {
                   return Settings.canDrawOverlays(this)
@@ -743,7 +728,6 @@ jobs:
 
                   hideExternalOverlayBar()
                   activeExternalPkg = pkg
-                  activeExternalLabel = appLabel
 
                   try {
                       val wm = getSystemService(Context.WINDOW_SERVICE) as WindowManager
@@ -778,7 +762,6 @@ jobs:
                       }
                       bar.addView(titleTv)
 
-                      // Minimize to WinDesktop Taskbar
                       val minBtn = TextView(this).apply {
                           text = "—"
                           setTextColor(Color.WHITE)
@@ -797,7 +780,6 @@ jobs:
                       }
                       bar.addView(minBtn)
 
-                      // Close from Taskbar & Return to Desktop
                       val closeBtn = TextView(this).apply {
                           text = "✕"
                           setTextColor(Color.parseColor("#FCA5A5"))
@@ -835,7 +817,6 @@ jobs:
                           y = dp(28)
                       }
 
-                      // Allow dragging the floating control bar anywhere on screen
                       var initX = 0
                       var initY = 0
                       var touchX = 0f
@@ -879,8 +860,6 @@ jobs:
                   activeExternalPkg = null
               }
 
-              // ==================== UNIVERSAL INTERNAL WINDOW WRAPPER (DRAG + RESIZE + MAXIMIZE + MINIMIZE) ====================
-
               @SuppressLint("ClickableViewAccessibility")
               private fun createManagedFloatingWindow(
                   titleText: String,
@@ -911,7 +890,6 @@ jobs:
                       isClickable = true
                   }
 
-                  // 1. Draggable Title Bar with Minimize, Maximize/Restore, Close
                   val header = LinearLayout(this).apply {
                       layoutDirection = layoutDir
                       orientation = LinearLayout.HORIZONTAL
@@ -937,7 +915,6 @@ jobs:
                   }
                   header.addView(titleTv)
 
-                  // Minimize Button (Only hides window to Taskbar — no bubbles!)
                   val minBtn = TextView(this).apply {
                       text = "—"
                       setTextColor(Color.WHITE)
@@ -953,7 +930,6 @@ jobs:
                   }
                   header.addView(minBtn)
 
-                  // Maximize / Restore Button
                   val maxBtn = TextView(this).apply {
                       text = "▢"
                       setTextColor(Color.parseColor("#60CDFF"))
@@ -996,7 +972,6 @@ jobs:
                   }
                   header.addView(maxBtn)
 
-                  // Close Button
                   val closeBtn = TextView(this).apply {
                       text = "✕"
                       setTextColor(Color.parseColor("#FCA5A5"))
@@ -1011,7 +986,6 @@ jobs:
                   attachDragToWindow(header, win, state)
                   win.addView(header)
 
-                  // 2. Window Content Body
                   val bodyContainer = LinearLayout(this).apply {
                       layoutDirection = layoutDir
                       orientation = LinearLayout.VERTICAL
@@ -1024,7 +998,6 @@ jobs:
                   bodyBuilder(bodyContainer)
                   win.addView(bodyContainer)
 
-                  // 3. Bottom Resize Grip Bar (Drag corner to stretch/shrink width & height)
                   val resizeFooter = LinearLayout(this).apply {
                       layoutDirection = layoutDir
                       orientation = LinearLayout.HORIZONTAL
@@ -1165,8 +1138,6 @@ jobs:
                   }
               }
 
-              // ==================== WIDGET SIZE MANAGEMENT ====================
-
               private fun getWidgetSizeLevel(): Int {
                   return prefs.getInt("widget_size_level", 0).coerceIn(0, 2)
               }
@@ -1190,8 +1161,6 @@ jobs:
                       else -> 192
                   }
               }
-
-              // ==================== HEBREW CALENDAR HELPERS ====================
 
               private fun isHybridCalendarEnabled(): Boolean {
                   return prefs.getBoolean("hybrid_hebrew_calendar", false)
@@ -1307,10 +1276,8 @@ jobs:
                   }
               }
 
-              // ==================== PERSISTENCE: DEFAULT ENGLISH LTR ====================
-
               private fun initDefaultDesktopStateIfNeeded() {
-                  if (prefs.getBoolean("v60_initialized", false)) return
+                  if (prefs.getBoolean("v61_initialized", false)) return
                   val initialApps = allApps.take(5).map { it.packageName }.toSet()
                   prefs.edit()
                       .putStringSet("desktop_apps", initialApps)
@@ -1322,7 +1289,7 @@ jobs:
                       .putBoolean("launch_mode_freeform", true)
                       .putInt("widget_size_level", 0)
                       .putInt("icon_size_dp", 36)
-                      .putBoolean("v60_initialized", true)
+                      .putBoolean("v61_initialized", true)
                       .apply()
               }
 
@@ -1389,8 +1356,6 @@ jobs:
                   prefs.edit().putString("shortcut_folders_json", arr.toString()).apply()
                   refreshDesktopGrid()
               }
-
-              // ==================== SYSTEM HELPERS ====================
 
               private fun addAlert(msg: String) {
                   if (!alertsList.contains(msg)) {
@@ -1622,8 +1587,6 @@ jobs:
                   filteredApps = allApps
               }
 
-              // ==================== WINDOWS 11 DESKTOP UI (LTR DEFAULT / RTL OPTIONAL) ====================
-
               @SuppressLint("ClickableViewAccessibility")
               private fun buildUI() {
                   val layoutDir = dir()
@@ -1654,7 +1617,6 @@ jobs:
                       )
                   )
 
-                  // ==================== WINDOWS 11 TASKBAR ====================
                   val taskbarId = 3001
                   val taskbar = LinearLayout(this).apply {
                       id = taskbarId
@@ -1665,7 +1627,6 @@ jobs:
                       setPadding(dp(8), dp(3), dp(8), dp(3))
                   }
 
-                  // 1. Start Button
                   val winStartBtn = FrameLayout(this).apply {
                       setPadding(dp(7), dp(7), dp(7), dp(7))
                       background = createGlassPill(Color.parseColor("#242A38"), 10, Color.parseColor("#2EFFFFFF"))
@@ -1689,7 +1650,6 @@ jobs:
                   }
                   taskbar.addView(winStartBtn)
 
-                  // 2. Search Pill
                   val searchPill = LinearLayout(this).apply {
                       layoutDirection = layoutDir
                       orientation = LinearLayout.HORIZONTAL
@@ -1717,7 +1677,6 @@ jobs:
                   })
                   taskbar.addView(searchPill)
 
-                  // 3. Active Windows Taskbar (Minimize / Restore only from here!)
                   val taskScroll = HorizontalScrollView(this).apply {
                       layoutDirection = layoutDir
                       isHorizontalScrollBarEnabled = false
@@ -1734,7 +1693,6 @@ jobs:
                   taskScroll.addView(taskbarWindowsBar)
                   taskbar.addView(taskScroll)
 
-                  // 4. Language Chip (ENG / עב)
                   trayLangChip = TextView(this).apply {
                       text = if (isEnglish()) "ENG" else "עב"
                       setTextColor(Color.parseColor("#60CDFF"))
@@ -1753,7 +1711,6 @@ jobs:
                   }
                   taskbar.addView(trayLangChip)
 
-                  // 5. System Tray
                   val trayBox = LinearLayout(this).apply {
                       layoutDirection = layoutDir
                       orientation = LinearLayout.HORIZONTAL
@@ -1819,7 +1776,6 @@ jobs:
                   trayBox.addView(trayNotifIcon)
                   taskbar.addView(trayBox)
 
-                  // 6. Show Desktop / Minimize All Button
                   val showDesktopBtn = TextView(this).apply {
                       text = "▭"
                       setTextColor(Color.parseColor("#60CDFF"))
@@ -1846,7 +1802,6 @@ jobs:
                       }
                   )
 
-                  // ==================== DESKTOP WORKSPACE ====================
                   val workspaceCol = LinearLayout(this).apply {
                       layoutDirection = layoutDir
                       orientation = LinearLayout.VERTICAL
@@ -1939,8 +1894,6 @@ jobs:
                       startSearchInput.requestFocus()
                   }
               }
-
-              // ==================== WINDOWS 11 START MENU ====================
 
               private fun buildWindows11StartMenu(taskbarId: Int, screenWidth: Int) {
                   val layoutDir = dir()
@@ -2218,8 +2171,6 @@ jobs:
                       }
                       .show()
               }
-
-              // ==================== DYNAMIC RESIZABLE DESKTOP WIDGETS ====================
 
               private fun getWidgetDisplayName(key: String): String {
                   return when (key) {
@@ -2721,8 +2672,6 @@ jobs:
                   batTv?.text = "$stateStr: $pctStr"
               }
 
-              // ==================== DESKTOP ITEMS & RIGHT-CLICK MENU ====================
-
               private fun refreshDesktopGrid() {
                   if (!::desktopGrid.isInitialized) return
                   val items = mutableListOf<DesktopItem>()
@@ -3083,8 +3032,6 @@ jobs:
                   activeFolderId = null
               }
 
-              // ==================== CREATE NEW WORD (.DOCX) FILE ====================
-
               private fun promptCreateNewWordFile() {
                   val defaultName = tr("מסמך_חדש.docx", "New_Document.docx")
                   val input = EditText(this).apply {
@@ -3186,8 +3133,6 @@ jobs:
                       Toast.makeText(this, tr("לא נמצאה אפליקציית Word לפתיחת הקובץ", "No Word app found to open this file"), Toast.LENGTH_SHORT).show()
                   }
               }
-
-              // ==================== FLOATING BROWSER (CUSTOM DRAG/RESIZE/MINIMIZE) ====================
 
               @SuppressLint("SetJavaScriptEnabled")
               private fun openOrToggleBrowser() {
@@ -3325,8 +3270,6 @@ jobs:
                   browserMinimized = false
                   removeTask("internal.browser")
               }
-
-              // ==================== FILE EXPLORER (CUSTOM DRAG/RESIZE/MINIMIZE) ====================
 
               private fun openOrToggleExplorer() {
                   val existing = explorerWindow
@@ -3535,8 +3478,6 @@ jobs:
                   }
               }
 
-              // ==================== WINDOWS 11 SETTINGS WINDOW (CUSTOM DRAG/RESIZE/MINIMIZE) ====================
-
               private fun openOrToggleSettingsWindow() {
                   val existing = settingsWindow
                   if (existing == null) {
@@ -3561,7 +3502,6 @@ jobs:
                               setPadding(dp(12), dp(10), dp(12), dp(12))
                           }
 
-                          // 1. Non-Samsung Custom Window Frame Engine
                           content.addView(createHyperSettingSwitchCard(
                               title = tr("🪟 מעטפת חלונות צפים למכשירים שאינם סמסונג", "🪟 Non-Samsung Custom Window Frame"),
                               subtitle = tr(
@@ -3580,7 +3520,6 @@ jobs:
                               }
                           })
 
-                          // 2. Large Window Controls (For compact/keypad screens)
                           content.addView(createHyperSettingSwitchCard(
                               title = tr("🎛️ כפתורי חלון מוגדלים ונוחים ללחיצה", "🎛️ Large Window Titlebar & Resize Controls"),
                               subtitle = tr(
@@ -3592,7 +3531,6 @@ jobs:
                               prefs.edit().putBoolean("large_window_controls", checked).apply()
                           })
 
-                          // 3. Hebrew Interface & RTL Toggle (Optional - Off by default)
                           content.addView(createHyperSettingSwitchCard(
                               title = "🌐 ממשק בעברית ויישור לימין (Hebrew RTL)",
                               subtitle = tr(
@@ -3606,7 +3544,6 @@ jobs:
                               }
                           })
 
-                          // 4. Hybrid Hebrew Calendar Toggle (Optional - Off by default)
                           content.addView(createHyperSettingSwitchCard(
                               title = tr("✡️ הוסף לוח שנה עברי (משולב)", "✡️ Add Hebrew Calendar (Hybrid View)"),
                               subtitle = tr(
@@ -3619,7 +3556,6 @@ jobs:
                               renderDesktopWidgets()
                           })
 
-                          // 5. Freeform Mode Toggle
                           content.addView(createHyperSettingSwitchCard(
                               title = tr("📐 פתיחת אפליקציות חיצוניות במצב Freeform", "📐 Launch External Apps in Freeform Mode"),
                               subtitle = tr(
@@ -3839,8 +3775,6 @@ jobs:
                   settingsMinimized = false
                   removeTask("internal.settings")
               }
-
-              // ==================== WINDOWS 11 QUICK SETTINGS ====================
 
               private fun buildQuickControlsPanel(taskbarId: Int) {
                   val layoutDir = dir()
@@ -4177,8 +4111,6 @@ jobs:
                   }
               }
 
-              // ==================== NOTEPAD (CUSTOM DRAG/RESIZE/MINIMIZE) ====================
-
               private fun showStartAppPinDialog(app: AppEntry) {
                   val desktopSet = getDesktopAppPackages()
                   val isPinned = desktopSet.contains(app.packageName)
@@ -4297,300 +4229,4 @@ jobs:
                               isMinimized = false,
                               onToggle = {
                                   val current = openTasks[app.packageName]
-                                  if (current != null && !current.isMinimized) {
-                                      minimizeExternalAppToTaskbar(app.packageName)
-                                  } else {
-                                      updateTaskMinimized(app.packageName, false)
-                                      val relaunch = packageManager.getLaunchIntentForPackage(app.packageName)
-                                      if (relaunch != null) {
-                                          startFloatingIntent(relaunch)
-                                          showExternalOverlayBar(app.packageName, app.label)
-                                      }
-                                  }
-                              },
-                              onClose = {
-                                  removeTask(app.packageName)
-                                  if (activeExternalPkg == app.packageName) hideExternalOverlayBar()
-                              }
-                          )
-                      )
-                  } catch (e: Throwable) {
-                      addAlert(tr("שגיאה בפתיחת ${app.label}", "Error opening ${app.label}"))
-                      Toast.makeText(this, "${tr("שגיאה", "Error")}: ${e.message}", Toast.LENGTH_SHORT).show()
-                  }
-              }
-
-              // ==================== TASKBAR & HELPERS ====================
-
-              private fun registerTask(item: TaskWindowItem) {
-                  openTasks[item.id] = item
-                  renderTaskbarWindows()
-              }
-
-              private fun updateTaskMinimized(id: String, minimized: Boolean) {
-                  val current = openTasks[id] ?: return
-                  openTasks[id] = current.copy(isMinimized = minimized)
-                  renderTaskbarWindows()
-              }
-
-              private fun removeTask(id: String) {
-                  openTasks.remove(id)
-                  renderTaskbarWindows()
-              }
-
-              private fun renderTaskbarWindows() {
-                  if (!::taskbarWindowsBar.isInitialized) return
-                  val layoutDir = dir()
-                  taskbarWindowsBar.removeAllViews()
-
-                  for (task in openTasks.values) {
-                      val chip = LinearLayout(this).apply {
-                          layoutDirection = layoutDir
-                          orientation = LinearLayout.HORIZONTAL
-                          gravity = Gravity.CENTER_VERTICAL
-                          setPadding(dp(8), dp(3), dp(8), dp(3))
-                          background = GradientDrawable().apply {
-                              setColor(
-                                  if (task.isMinimized) Color.parseColor("#1E232E")
-                                  else Color.parseColor("#2A3244")
-                              )
-                              cornerRadius = dp(8).toFloat()
-                              setStroke(
-                                  dp(1),
-                                  if (task.isMinimized) Color.parseColor("#25FFFFFF")
-                                  else Color.parseColor("#9960CDFF")
-                              )
-                          }
-                          layoutParams = LinearLayout.LayoutParams(
-                              ViewGroup.LayoutParams.WRAP_CONTENT,
-                              dp(32)
-                          ).apply { marginEnd = dp(4) }
-                          setOnClickListener { task.onToggle() }
-                          setOnLongClickListener {
-                              task.onClose()
-                              true
-                          }
-                      }
-
-                      if (task.icon != null) {
-                          chip.addView(ImageView(this).apply {
-                              setImageDrawable(task.icon)
-                              layoutParams = LinearLayout.LayoutParams(dp(16), dp(16)).apply {
-                                  marginEnd = dp(5)
-                              }
-                          })
-                      }
-
-                      val prefix = if (task.isMinimized) "▫ " else ""
-                      chip.addView(TextView(this).apply {
-                          text = "$prefix${task.title}"
-                          setTextColor(if (task.isMinimized) Color.parseColor("#94A3B8") else Color.WHITE)
-                          textSize = 10f
-                          maxLines = 1
-                          ellipsize = TextUtils.TruncateAt.END
-                          maxWidth = dp(78)
-                      })
-
-                      taskbarWindowsBar.addView(chip)
-                  }
-              }
-
-              private fun updateClock() {
-                  val now = Date()
-                  val loc = if (isEnglish()) Locale.ENGLISH else Locale("he")
-                  if (::trayDateTimeText.isInitialized) {
-                      val time = SimpleDateFormat("HH:mm", Locale.getDefault()).format(now)
-                      val date = SimpleDateFormat(if (isEnglish()) "MM/dd/yyyy" else "dd-MM-yyyy", Locale.getDefault()).format(now)
-                      trayDateTimeText.text = "$time\n$date"
-                  }
-                  clockWidgetTime?.text = SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(now)
-                  clockWidgetDate?.text = SimpleDateFormat("EEEE, d MMMM yyyy", loc).format(now)
-                  val hebTv = clockWidgetHebrewDate
-                  if (hebTv != null) {
-                      if (isHybridCalendarEnabled()) {
-                          hebTv.visibility = View.VISIBLE
-                          hebTv.text = formatFullHebrewDate(now.time)
-                      } else {
-                          hebTv.visibility = View.GONE
-                      }
-                  }
-              }
-
-              private fun createGlassPill(fillColor: Int, radiusDp: Int, strokeColor: Int? = null): GradientDrawable {
-                  return GradientDrawable().apply {
-                      setColor(fillColor)
-                      cornerRadius = dp(radiusDp).toFloat()
-                      if (strokeColor != null) setStroke(dp(1), strokeColor)
-                  }
-              }
-
-              private fun createMiniChip(
-                  label: String,
-                  bgColor: Int = Color.parseColor("#252A36"),
-                  onClick: () -> Unit
-              ): TextView {
-                  return TextView(this).apply {
-                      text = label
-                      setTextColor(Color.WHITE)
-                      textSize = 10f
-                      setPadding(dp(8), dp(5), dp(8), dp(5))
-                      background = createGlassPill(bgColor, 8)
-                      layoutParams = LinearLayout.LayoutParams(
-                          ViewGroup.LayoutParams.WRAP_CONTENT,
-                          ViewGroup.LayoutParams.WRAP_CONTENT
-                      ).apply { marginEnd = dp(4) }
-                      setOnClickListener { onClick() }
-                  }
-              }
-
-              private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
-
-              // ==================== ADAPTERS (LTR DEFAULT / RTL OPTIONAL) ====================
-
-              inner class DesktopItemsAdapter(private val items: List<DesktopItem>) : BaseAdapter() {
-                  override fun getCount(): Int = items.size
-                  override fun getItem(position: Int): Any = items[position]
-                  override fun getItemId(position: Int): Long = position.toLong()
-
-                  override fun getView(position: Int, convertView: View?, parent: ViewGroup?): View {
-                      val item = items[position]
-                      val iconSize = prefs.getInt("icon_size_dp", 36)
-                      val badgeGravity = if (isEnglish()) (Gravity.BOTTOM or Gravity.LEFT) else (Gravity.BOTTOM or Gravity.RIGHT)
-                      return LinearLayout(this@MainActivity).apply {
-                          layoutDirection = dir()
-                          orientation = LinearLayout.VERTICAL
-                          gravity = Gravity.CENTER
-                          setPadding(dp(2), dp(4), dp(2), dp(4))
-
-                          val iconContainer = FrameLayout(this@MainActivity).apply {
-                              layoutParams = LinearLayout.LayoutParams(dp(iconSize + 4), dp(iconSize + 4))
-                          }
-                          iconContainer.addView(ImageView(this@MainActivity).apply {
-                              setImageDrawable(item.icon)
-                              layoutParams = FrameLayout.LayoutParams(dp(iconSize), dp(iconSize), Gravity.CENTER)
-                          })
-
-                          if (item.type == DesktopItemType.APP) {
-                              iconContainer.addView(ImageView(this@MainActivity).apply {
-                                  setImageResource(R.drawable.ic_shortcut_badge)
-                                  layoutParams = FrameLayout.LayoutParams(dp(12), dp(12), badgeGravity)
-                              })
-                          }
-
-                          addView(iconContainer)
-                          addView(TextView(this@MainActivity).apply {
-                              text = item.title
-                              setTextColor(Color.WHITE)
-                              textSize = 10.5f
-                              maxLines = 2
-                              ellipsize = TextUtils.TruncateAt.END
-                              gravity = Gravity.CENTER
-                              setShadowLayer(3f, 1f, 1f, Color.BLACK)
-                              layoutParams = LinearLayout.LayoutParams(
-                                  ViewGroup.LayoutParams.MATCH_PARENT,
-                                  ViewGroup.LayoutParams.WRAP_CONTENT
-                              ).apply { topMargin = dp(2) }
-                          })
-                      }
-                  }
-              }
-
-              inner class StartMenuAdapter(private var items: List<DesktopItem>) : BaseAdapter() {
-                  fun updateList(newItems: List<DesktopItem>) {
-                      items = newItems
-                      notifyDataSetChanged()
-                  }
-
-                  override fun getCount(): Int = items.size
-                  override fun getItem(position: Int): Any = items[position]
-                  override fun getItemId(position: Int): Long = position.toLong()
-
-                  override fun getView(position: Int, convertView: View?, parent: ViewGroup?): View {
-                      val item = items[position]
-                      return LinearLayout(this@MainActivity).apply {
-                          layoutDirection = dir()
-                          orientation = LinearLayout.VERTICAL
-                          gravity = Gravity.CENTER
-                          setPadding(dp(2), dp(4), dp(2), dp(4))
-                          addView(ImageView(this@MainActivity).apply {
-                              setImageDrawable(item.icon)
-                              layoutParams = LinearLayout.LayoutParams(dp(36), dp(36))
-                          })
-                          addView(TextView(this@MainActivity).apply {
-                              text = item.title
-                              setTextColor(Color.WHITE)
-                              textSize = 10.5f
-                              maxLines = 1
-                              ellipsize = TextUtils.TruncateAt.END
-                              gravity = Gravity.CENTER
-                              layoutParams = LinearLayout.LayoutParams(
-                                  ViewGroup.LayoutParams.MATCH_PARENT,
-                                  ViewGroup.LayoutParams.WRAP_CONTENT
-                              ).apply { topMargin = dp(4) }
-                          })
-                      }
-                  }
-              }
-
-              inner class ExplorerAdapter(private val items: List<File>) : BaseAdapter() {
-                  override fun getCount(): Int = items.size
-                  override fun getItem(position: Int): Any = items[position]
-                  override fun getItemId(position: Int): Long = position.toLong()
-
-                  override fun getView(position: Int, convertView: View?, parent: ViewGroup?): View {
-                      val f = items[position]
-                      return LinearLayout(this@MainActivity).apply {
-                          layoutDirection = dir()
-                          orientation = LinearLayout.HORIZONTAL
-                          gravity = Gravity.CENTER_VERTICAL
-                          setPadding(dp(10), dp(7), dp(10), dp(7))
-                          addView(TextView(this@MainActivity).apply {
-                              text = when {
-                                  f.isDirectory -> "📁"
-                                  f.extension.lowercase() in listOf("doc", "docx") -> "📘"
-                                  f.extension.lowercase() in listOf("pdf", "txt", "xlsx") -> "📄"
-                                  f.extension.lowercase() in listOf("jpg", "jpeg", "png", "webp") -> "🖼️"
-                                  else -> "📃"
-                              }
-                              textSize = 15f
-                              layoutParams = LinearLayout.LayoutParams(dp(26), ViewGroup.LayoutParams.WRAP_CONTENT)
-                          })
-                          addView(TextView(this@MainActivity).apply {
-                              text = f.name
-                              setTextColor(Color.WHITE)
-                              textSize = 11f
-                              gravity = startGravity()
-                              maxLines = 1
-                              ellipsize = TextUtils.TruncateAt.END
-                              layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-                          })
-                          addView(TextView(this@MainActivity).apply {
-                              text = if (f.isDirectory) tr("תיקייה", "Folder") else "${f.length() / 1024} KB"
-                              setTextColor(Color.parseColor("#94A3B8"))
-                              textSize = 10f
-                          })
-                      }
-                  }
-              }
-          }
-          EOF
-
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
-        with:
-          java-version: '17'
-          distribution: 'temurin'
-
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.7'
-
-      - name: Build Debug APK
-        run: gradle assembleDebug
-
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: WinDesktop-Launcher
-          path: app/build/outputs/apk/debug/app-debug.apk
+                                  if (
