@@ -62,8 +62,8 @@ jobs:
                   applicationId = "com.example.windesktop"
                   minSdk = 26
                   targetSdk = 34
-                  versionCode = 17
-                  versionName = "5.1"
+                  versionCode = 18
+                  versionName = "6.0"
               }
 
               buildTypes {
@@ -157,6 +157,19 @@ jobs:
           </vector>
           EOF
 
+          cat << 'EOF' > app/src/main/res/drawable/ic_ui_browser.xml
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="48dp"
+              android:height="48dp"
+              android:viewportWidth="48"
+              android:viewportHeight="48">
+              <path android:fillColor="#0284C7" android:pathData="M24,4C12.95,4 4,12.95 4,24C4,35.05 12.95,44 24,44C35.05,44 44,35.05 44,24C44,12.95 35.05,4 24,4Z"/>
+              <path android:fillColor="#38BDF8" android:pathData="M24,8C15.16,8 8,15.16 8,24C8,32.84 15.16,40 24,40C32.84,40 40,32.84 40,24C40,15.16 32.84,8 24,8Z"/>
+              <path android:fillColor="#E0F2FE" android:pathData="M12,23H36V25H12V23ZM23,12H25V36H23V12Z"/>
+              <path android:fillColor="#BAE6FD" android:pathData="M14,17C19,19 29,19 34,17L33,19C28,21 20,21 15,19L14,17ZM14,31C19,29 29,29 34,31L33,29C28,27 20,27 15,29L14,31Z"/>
+          </vector>
+          EOF
+
           cat << 'EOF' > app/src/main/res/drawable/ic_ui_settings.xml
           <vector xmlns:android="http://schemas.android.com/apk/res/android"
               android:width="48dp"
@@ -212,8 +225,10 @@ jobs:
           <manifest xmlns:android="http://schemas.android.com/apk/res/android"
               xmlns:tools="http://schemas.android.com/tools">
 
+              <uses-permission android:name="android.permission.INTERNET" />
               <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"
                   tools:ignore="QueryAllPackagesPermission" />
+              <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
               <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
               <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />
               <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
@@ -239,6 +254,7 @@ jobs:
                   android:requestLegacyExternalStorage="true"
                   android:resizeableActivity="true"
                   android:supportsRtl="true"
+                  android:usesCleartextTraffic="true"
                   android:theme="@style/Theme.AppCompat.NoActionBar">
 
                   <activity
@@ -280,6 +296,7 @@ jobs:
           import android.content.*
           import android.content.pm.PackageManager
           import android.graphics.Color
+          import android.graphics.PixelFormat
           import android.graphics.Rect
           import android.graphics.Typeface
           import android.graphics.drawable.Drawable
@@ -298,10 +315,17 @@ jobs:
           import android.text.TextWatcher
           import android.view.GestureDetector
           import android.view.Gravity
+          import android.view.KeyEvent
           import android.view.MotionEvent
           import android.view.View
           import android.view.ViewGroup
+          import android.view.WindowManager
+          import android.view.inputmethod.EditorInfo
           import android.webkit.MimeTypeMap
+          import android.webkit.WebChromeClient
+          import android.webkit.WebSettings
+          import android.webkit.WebView
+          import android.webkit.WebViewClient
           import android.widget.*
           import androidx.appcompat.app.AlertDialog
           import androidx.appcompat.app.AppCompatActivity
@@ -323,6 +347,7 @@ jobs:
               SHORTCUT_FOLDER,
               BUILTIN_EXPLORER,
               BUILTIN_NOTEPAD,
+              BUILTIN_BROWSER,
               BUILTIN_SETTINGS
           }
 
@@ -353,6 +378,14 @@ jobs:
               val isMinimized: Boolean,
               val onToggle: () -> Unit,
               val onClose: () -> Unit
+          )
+
+          data class WindowChromeState(
+              var isMaximized: Boolean = false,
+              var savedX: Float = 0f,
+              var savedY: Float = 0f,
+              var savedW: Int = 0,
+              var savedH: Int = 0
           )
 
           class MainActivity : AppCompatActivity() {
@@ -408,9 +441,13 @@ jobs:
               private lateinit var quickBatteryDetail: TextView
               private lateinit var quickAlertsContainer: LinearLayout
 
-              // Floating Windows
+              // Floating Internal Windows
               private var notepadWindow: LinearLayout? = null
               private var notepadMinimized = false
+
+              private var browserWindow: LinearLayout? = null
+              private var browserMinimized = false
+              private var browserWebView: WebView? = null
 
               private var explorerWindow: LinearLayout? = null
               private var explorerMinimized = false
@@ -425,6 +462,11 @@ jobs:
 
               private var folderWindow: LinearLayout? = null
               private var activeFolderId: String? = null
+
+              // Non-Samsung External App Floating Frame Overlay (System Alert Window)
+              private var externalOverlayView: View? = null
+              private var activeExternalPkg: String? = null
+              private var activeExternalLabel: String = ""
 
               private var torchEnabled = false
               private var batteryReceiverRegistered = false
@@ -493,10 +535,12 @@ jobs:
 
                   val wasExplorerOpen = explorerWindow != null
                   val wasNotepadOpen = notepadWindow != null
+                  val wasBrowserOpen = browserWindow != null
                   val wasSettingsOpen = settingsWindow != null
 
                   closeExplorer()
                   closeNotepad()
+                  closeBrowser()
                   closeSettingsWindow()
                   closeFolderPopup()
 
@@ -513,13 +557,14 @@ jobs:
 
                   if (wasExplorerOpen) openOrToggleExplorer()
                   if (wasNotepadOpen) openOrToggleNotepad()
+                  if (wasBrowserOpen) openOrToggleBrowser()
                   if (wasSettingsOpen) openOrToggleSettingsWindow()
               }
 
               override fun onCreate(savedInstanceState: Bundle?) {
                   super.onCreate(savedInstanceState)
                   try {
-                      prefs = getSharedPreferences("windesktop_v51_prefs", Context.MODE_PRIVATE)
+                      prefs = getSharedPreferences("windesktop_v60_prefs", Context.MODE_PRIVATE)
                       window.decorView.layoutDirection = dir()
                       loadInstalledApps()
                       initDefaultDesktopStateIfNeeded()
@@ -541,6 +586,8 @@ jobs:
 
               override fun onNewIntent(intent: Intent?) {
                   super.onNewIntent(intent)
+                  hideExternalOverlayBar()
+                  markAllExternalTasksMinimized()
                   if (::startMenuPanel.isInitialized) startMenuPanel.visibility = View.GONE
                   if (::quickControlsPanel.isInitialized) quickControlsPanel.visibility = View.GONE
                   closeFolderPopup()
@@ -548,6 +595,8 @@ jobs:
 
               override fun onResume() {
                   super.onResume()
+                  hideExternalOverlayBar()
+                  markAllExternalTasksMinimized()
                   updateTrayIndicators()
                   refreshQuickControlsUi()
                   if (explorerWindow != null && !explorerMinimized) {
@@ -557,6 +606,7 @@ jobs:
 
               override fun onDestroy() {
                   super.onDestroy()
+                  hideExternalOverlayBar()
                   uiHandler.removeCallbacks(statusRunnable)
                   if (batteryReceiverRegistered) {
                       try {
@@ -583,7 +633,19 @@ jobs:
                   }
               }
 
-              // ==================== FREEFORM / FULLSCREEN & SAMSUNG BUBBLE FIX ====================
+              // ==================== NON-SAMSUNG CUSTOM WINDOW FRAME SETTINGS ====================
+
+              private fun isSamsungDevice(): Boolean {
+                  return Build.MANUFACTURER.equals("samsung", ignoreCase = true)
+              }
+
+              private fun isNonSamsungCustomFrameEnabled(): Boolean {
+                  return prefs.getBoolean("non_samsung_custom_frame", !isSamsungDevice())
+              }
+
+              private fun isLargeWindowControlsEnabled(): Boolean {
+                  return prefs.getBoolean("large_window_controls", true)
+              }
 
               private fun isFreeformModeEnabled(): Boolean {
                   return prefs.getBoolean("launch_mode_freeform", true)
@@ -595,41 +657,27 @@ jobs:
                       val dm = resources.displayMetrics
                       val screenW = dm.widthPixels
                       val screenH = dm.heightPixels
-                      val winW = (screenW * 0.78f).toInt().coerceAtLeast(dp(300))
-                      val winH = (screenH * 0.72f).toInt().coerceAtLeast(dp(340))
+                      val topOffset = if (isNonSamsungCustomFrameEnabled()) dp(38) else dp(12)
+                      val winW = (screenW * 0.84f).toInt().coerceAtLeast(dp(280))
+                      val winH = (screenH * 0.72f).toInt().coerceAtLeast(dp(300))
 
-                      val shift = (freeformLaunchOffset % 4) * dp(18)
+                      val shift = (freeformLaunchOffset % 4) * dp(14)
                       freeformLaunchOffset++
 
-                      val left = ((screenW - winW) / 2 + shift).coerceIn(dp(8), (screenW - winW).coerceAtLeast(dp(8)))
-                      val top = ((screenH - winH - dp(48)) / 2 + shift).coerceIn(dp(12), (screenH - winH - dp(48)).coerceAtLeast(dp(12)))
+                      val left = ((screenW - winW) / 2 + shift).coerceIn(dp(6), (screenW - winW).coerceAtLeast(dp(6)))
+                      val top = (topOffset + shift).coerceIn(topOffset, (screenH - winH - dp(48)).coerceAtLeast(topOffset))
                       val bounds = Rect(left, top, left + winW, top + winH)
 
                       val options = ActivityOptions.makeBasic()
                       options.setLaunchBounds(bounds)
                       try {
-                          val setModeMethod = ActivityOptions::class.java.getMethod(
+                          val setModeMethod = ActivityOptions.java.getMethod(
                               "setLaunchWindowingMode",
                               Int::class.javaPrimitiveType
                           )
                           setModeMethod.invoke(options, 5) // WINDOWING_MODE_FREEFORM = 5
                       } catch (_: Throwable) {
                       }
-                      options.toBundle()
-                  } catch (_: Throwable) {
-                      null
-                  }
-              }
-
-              private fun buildFullscreenActivityOptions(): Bundle? {
-                  return try {
-                      val options = ActivityOptions.makeBasic()
-                      options.setLaunchBounds(null)
-                      val setModeMethod = ActivityOptions::class.java.getMethod(
-                          "setLaunchWindowingMode",
-                          Int::class.javaPrimitiveType
-                      )
-                      setModeMethod.invoke(options, 1) // WINDOWING_MODE_FULLSCREEN = 1
                       options.toBundle()
                   } catch (_: Throwable) {
                       null
@@ -649,30 +697,472 @@ jobs:
                   startActivity(intent)
               }
 
-              private fun minimizeExternalAppWithoutBubble(targetPackageName: String) {
+              // Clean minimization back to WinDesktop taskbar (no Samsung bubble overwrite)
+              private fun minimizeExternalAppToTaskbar(targetPackageName: String) {
                   updateTaskMinimized(targetPackageName, true)
+                  hideExternalOverlayBar()
                   val homeIntent = Intent(this, MainActivity::class.java).apply {
                       addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
                   }
-                  val appIntent = packageManager.getLaunchIntentForPackage(targetPackageName)?.apply {
-                      addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
-                  }
-                  val fsBundle = buildFullscreenActivityOptions()
+                  startActivity(homeIntent)
+              }
 
-                  if (appIntent != null && fsBundle != null) {
-                      try {
-                          startActivity(appIntent, fsBundle)
-                          uiHandler.postDelayed({
-                              try {
-                                  startActivity(homeIntent)
-                              } catch (_: Throwable) {
-                              }
-                          }, 90)
-                          return
-                      } catch (_: Throwable) {
+              private fun markAllExternalTasksMinimized() {
+                  var changed = false
+                  for ((id, item) in openTasks.toMap()) {
+                      if (!id.startsWith("internal.") && !item.isMinimized) {
+                          openTasks[id] = item.copy(isMinimized = true)
+                          changed = true
                       }
                   }
-                  startActivity(homeIntent)
+                  if (changed) renderTaskbarWindows()
+              }
+
+              // ==================== NON-SAMSUNG EXTERNAL FLOATING FRAME OVERLAY ====================
+
+              private fun canDrawOverlaysSafe(): Boolean {
+                  return Settings.canDrawOverlays(this)
+              }
+
+              private fun requestOverlayPermission() {
+                  try {
+                      val intent = Intent(
+                          Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                          Uri.parse("package:$packageName")
+                      ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                      startActivity(intent)
+                  } catch (_: Throwable) {
+                      Toast.makeText(this, tr("אשר הרשאת הצגה מעל אפליקציות בהגדרות", "Grant Display over other apps permission"), Toast.LENGTH_SHORT).show()
+                  }
+              }
+
+              @SuppressLint("ClickableViewAccessibility")
+              private fun showExternalOverlayBar(pkg: String, appLabel: String) {
+                  if (!isNonSamsungCustomFrameEnabled()) return
+                  if (!canDrawOverlaysSafe()) return
+
+                  hideExternalOverlayBar()
+                  activeExternalPkg = pkg
+                  activeExternalLabel = appLabel
+
+                  try {
+                      val wm = getSystemService(Context.WINDOW_SERVICE) as WindowManager
+                      val layoutDir = dir()
+                      val barHeight = if (isLargeWindowControlsEnabled()) dp(38) else dp(30)
+
+                      val bar = LinearLayout(this).apply {
+                          layoutDirection = layoutDir
+                          orientation = LinearLayout.HORIZONTAL
+                          gravity = Gravity.CENTER_VERTICAL
+                          setPadding(dp(10), dp(2), dp(8), dp(2))
+                          background = createGlassPill(Color.parseColor("#F51E2430"), 12, Color.parseColor("#6660CDFF"))
+                      }
+
+                      val grip = TextView(this).apply {
+                          text = "⋮⋮"
+                          setTextColor(Color.parseColor("#60CDFF"))
+                          textSize = 14f
+                          setPadding(dp(2), 0, dp(6), 0)
+                      }
+                      bar.addView(grip)
+
+                      val titleTv = TextView(this).apply {
+                          text = appLabel
+                          setTextColor(Color.WHITE)
+                          textSize = if (isLargeWindowControlsEnabled()) 12.5f else 11f
+                          typeface = Typeface.DEFAULT_BOLD
+                          gravity = startGravity()
+                          maxLines = 1
+                          ellipsize = TextUtils.TruncateAt.END
+                          layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                      }
+                      bar.addView(titleTv)
+
+                      // Minimize to WinDesktop Taskbar
+                      val minBtn = TextView(this).apply {
+                          text = "—"
+                          setTextColor(Color.WHITE)
+                          textSize = 13f
+                          typeface = Typeface.DEFAULT_BOLD
+                          gravity = Gravity.CENTER
+                          setPadding(dp(10), dp(2), dp(10), dp(2))
+                          background = createGlassPill(Color.parseColor("#2A3244"), 6)
+                          layoutParams = LinearLayout.LayoutParams(
+                              ViewGroup.LayoutParams.WRAP_CONTENT,
+                              ViewGroup.LayoutParams.WRAP_CONTENT
+                          ).apply { marginEnd = dp(5) }
+                          setOnClickListener {
+                              minimizeExternalAppToTaskbar(pkg)
+                          }
+                      }
+                      bar.addView(minBtn)
+
+                      // Close from Taskbar & Return to Desktop
+                      val closeBtn = TextView(this).apply {
+                          text = "✕"
+                          setTextColor(Color.parseColor("#FCA5A5"))
+                          textSize = 13f
+                          typeface = Typeface.DEFAULT_BOLD
+                          gravity = Gravity.CENTER
+                          setPadding(dp(10), dp(2), dp(10), dp(2))
+                          background = createGlassPill(Color.parseColor("#451A1A"), 6)
+                          setOnClickListener {
+                              removeTask(pkg)
+                              hideExternalOverlayBar()
+                              startActivity(Intent(this@MainActivity, MainActivity::class.java).apply {
+                                  addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
+                              })
+                          }
+                      }
+                      bar.addView(closeBtn)
+
+                      val overlayType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                          WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+                      } else {
+                          @Suppress("DEPRECATION")
+                          WindowManager.LayoutParams.TYPE_PHONE
+                      }
+
+                      val dm = resources.displayMetrics
+                      val params = WindowManager.LayoutParams(
+                          (dm.widthPixels * 0.92f).toInt(),
+                          barHeight,
+                          overlayType,
+                          WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                          PixelFormat.TRANSLUCENT
+                      ).apply {
+                          gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+                          y = dp(28)
+                      }
+
+                      // Allow dragging the floating control bar anywhere on screen
+                      var initX = 0
+                      var initY = 0
+                      var touchX = 0f
+                      var touchY = 0f
+                      bar.setOnTouchListener { _, ev ->
+                          when (ev.action) {
+                              MotionEvent.ACTION_DOWN -> {
+                                  initX = params.x
+                                  initY = params.y
+                                  touchX = ev.rawX
+                                  touchY = ev.rawY
+                                  true
+                              }
+                              MotionEvent.ACTION_MOVE -> {
+                                  params.x = initX + (ev.rawX - touchX).toInt()
+                                  params.y = (initY + (ev.rawY - touchY).toInt()).coerceAtLeast(dp(10))
+                                  try {
+                                      wm.updateViewLayout(bar, params)
+                                  } catch (_: Throwable) {
+                                  }
+                                  true
+                              }
+                              else -> false
+                          }
+                      }
+
+                      wm.addView(bar, params)
+                      externalOverlayView = bar
+                  } catch (_: Throwable) {
+                  }
+              }
+
+              private fun hideExternalOverlayBar() {
+                  val v = externalOverlayView ?: return
+                  try {
+                      val wm = getSystemService(Context.WINDOW_SERVICE) as WindowManager
+                      wm.removeView(v)
+                  } catch (_: Throwable) {
+                  }
+                  externalOverlayView = null
+                  activeExternalPkg = null
+              }
+
+              // ==================== UNIVERSAL INTERNAL WINDOW WRAPPER (DRAG + RESIZE + MAXIMIZE + MINIMIZE) ====================
+
+              @SuppressLint("ClickableViewAccessibility")
+              private fun createManagedFloatingWindow(
+                  titleText: String,
+                  iconRes: Int,
+                  defaultW: Int,
+                  defaultH: Int,
+                  onMinimize: () -> Unit,
+                  onClose: () -> Unit,
+                  bodyBuilder: (LinearLayout) -> Unit
+              ): LinearLayout {
+                  val layoutDir = dir()
+                  val largeCtrl = isLargeWindowControlsEnabled()
+                  val headerPadV = if (largeCtrl) dp(8) else dp(5)
+                  val btnPadH = if (largeCtrl) dp(11) else dp(8)
+                  val btnTextSize = if (largeCtrl) 13.5f else 11.5f
+
+                  val state = WindowChromeState(
+                      isMaximized = false,
+                      savedW = defaultW,
+                      savedH = defaultH
+                  )
+
+                  val win = LinearLayout(this).apply {
+                      layoutDirection = layoutDir
+                      orientation = LinearLayout.VERTICAL
+                      elevation = dp(22).toFloat()
+                      background = createGlassPill(Color.parseColor("#F7181B23"), 14, Color.parseColor("#4460CDFF"))
+                      isClickable = true
+                  }
+
+                  // 1. Draggable Title Bar with Minimize, Maximize/Restore, Close
+                  val header = LinearLayout(this).apply {
+                      layoutDirection = layoutDir
+                      orientation = LinearLayout.HORIZONTAL
+                      gravity = Gravity.CENTER_VERTICAL
+                      setBackgroundColor(Color.parseColor("#202634"))
+                      setPadding(dp(10), headerPadV, dp(8), headerPadV)
+                  }
+
+                  header.addView(ImageView(this).apply {
+                      setImageResource(iconRes)
+                      layoutParams = LinearLayout.LayoutParams(dp(18), dp(18)).apply { marginEnd = dp(6) }
+                  })
+
+                  val titleTv = TextView(this).apply {
+                      text = titleText
+                      setTextColor(Color.WHITE)
+                      textSize = if (largeCtrl) 12.5f else 11.5f
+                      typeface = Typeface.DEFAULT_BOLD
+                      gravity = startGravity()
+                      maxLines = 1
+                      ellipsize = TextUtils.TruncateAt.END
+                      layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                  }
+                  header.addView(titleTv)
+
+                  // Minimize Button (Only hides window to Taskbar — no bubbles!)
+                  val minBtn = TextView(this).apply {
+                      text = "—"
+                      setTextColor(Color.WHITE)
+                      textSize = btnTextSize
+                      typeface = Typeface.DEFAULT_BOLD
+                      setPadding(btnPadH, dp(2), btnPadH, dp(2))
+                      background = createGlassPill(Color.parseColor("#2B3345"), 6)
+                      layoutParams = LinearLayout.LayoutParams(
+                          ViewGroup.LayoutParams.WRAP_CONTENT,
+                          ViewGroup.LayoutParams.WRAP_CONTENT
+                      ).apply { marginEnd = dp(4) }
+                      setOnClickListener { onMinimize() }
+                  }
+                  header.addView(minBtn)
+
+                  // Maximize / Restore Button
+                  val maxBtn = TextView(this).apply {
+                      text = "▢"
+                      setTextColor(Color.parseColor("#60CDFF"))
+                      textSize = btnTextSize
+                      typeface = Typeface.DEFAULT_BOLD
+                      setPadding(btnPadH, dp(2), btnPadH, dp(2))
+                      background = createGlassPill(Color.parseColor("#2B3345"), 6)
+                      layoutParams = LinearLayout.LayoutParams(
+                          ViewGroup.LayoutParams.WRAP_CONTENT,
+                          ViewGroup.LayoutParams.WRAP_CONTENT
+                      ).apply { marginEnd = dp(4) }
+                  }
+                  maxBtn.setOnClickListener {
+                      val parent = win.parent as? View ?: return@setOnClickListener
+                      val lp = win.layoutParams as? RelativeLayout.LayoutParams ?: return@setOnClickListener
+                      if (!state.isMaximized) {
+                          state.savedX = win.x
+                          state.savedY = win.y
+                          state.savedW = win.width.takeIf { it > 0 } ?: lp.width
+                          state.savedH = win.height.takeIf { it > 0 } ?: lp.height
+                          state.isMaximized = true
+
+                          lp.removeRule(RelativeLayout.CENTER_IN_PARENT)
+                          lp.width = parent.width
+                          lp.height = (parent.height - dp(48)).coerceAtLeast(dp(200))
+                          win.layoutParams = lp
+                          win.x = 0f
+                          win.y = 0f
+                          maxBtn.text = "❐"
+                      } else {
+                          state.isMaximized = false
+                          lp.width = state.savedW
+                          lp.height = state.savedH
+                          win.layoutParams = lp
+                          win.x = state.savedX
+                          win.y = state.savedY
+                          maxBtn.text = "▢"
+                      }
+                      win.bringToFront()
+                  }
+                  header.addView(maxBtn)
+
+                  // Close Button
+                  val closeBtn = TextView(this).apply {
+                      text = "✕"
+                      setTextColor(Color.parseColor("#FCA5A5"))
+                      textSize = btnTextSize
+                      typeface = Typeface.DEFAULT_BOLD
+                      setPadding(btnPadH, dp(2), btnPadH, dp(2))
+                      background = createGlassPill(Color.parseColor("#3F1D24"), 6)
+                      setOnClickListener { onClose() }
+                  }
+                  header.addView(closeBtn)
+
+                  attachDragToWindow(header, win, state)
+                  win.addView(header)
+
+                  // 2. Window Content Body
+                  val bodyContainer = LinearLayout(this).apply {
+                      layoutDirection = layoutDir
+                      orientation = LinearLayout.VERTICAL
+                      layoutParams = LinearLayout.LayoutParams(
+                          ViewGroup.LayoutParams.MATCH_PARENT,
+                          0,
+                          1f
+                      )
+                  }
+                  bodyBuilder(bodyContainer)
+                  win.addView(bodyContainer)
+
+                  // 3. Bottom Resize Grip Bar (Drag corner to stretch/shrink width & height)
+                  val resizeFooter = LinearLayout(this).apply {
+                      layoutDirection = layoutDir
+                      orientation = LinearLayout.HORIZONTAL
+                      gravity = Gravity.CENTER_VERTICAL
+                      setBackgroundColor(Color.parseColor("#161A24"))
+                      setPadding(dp(8), dp(2), dp(6), dp(2))
+                  }
+                  resizeFooter.addView(TextView(this).apply {
+                      text = tr("גרור פינה לשינוי גודל", "Drag corner to resize")
+                      setTextColor(Color.parseColor("#64748B"))
+                      textSize = 9f
+                      gravity = startGravity()
+                      layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                  })
+
+                  val resizeGrip = TextView(this).apply {
+                      text = if (isEnglish()) "◢" else "◣"
+                      setTextColor(Color.parseColor("#60CDFF"))
+                      textSize = if (largeCtrl) 15f else 12f
+                      setPadding(dp(8), dp(1), dp(4), dp(1))
+                  }
+                  attachResizeToCorner(resizeGrip, win, state, maxBtn)
+                  resizeFooter.addView(resizeGrip)
+                  win.addView(resizeFooter)
+
+                  val params = RelativeLayout.LayoutParams(defaultW, defaultH).apply {
+                      addRule(RelativeLayout.CENTER_IN_PARENT)
+                  }
+                  rootLayout.addView(win, params)
+                  win.bringToFront()
+                  return win
+              }
+
+              @SuppressLint("ClickableViewAccessibility")
+              private fun attachDragToWindow(dragHandle: View, targetWindow: View, state: WindowChromeState? = null) {
+                  var dX = 0f
+                  var dY = 0f
+                  dragHandle.setOnTouchListener { _, event ->
+                      if (state?.isMaximized == true) return@setOnTouchListener false
+                      val parent = targetWindow.parent as? View ?: return@setOnTouchListener false
+                      val lp = targetWindow.layoutParams as? RelativeLayout.LayoutParams
+                      when (event.action) {
+                          MotionEvent.ACTION_DOWN -> {
+                              targetWindow.bringToFront()
+                              if (lp != null && lp.rules[RelativeLayout.CENTER_IN_PARENT] != 0) {
+                                  val curX = targetWindow.x
+                                  val curY = targetWindow.y
+                                  lp.removeRule(RelativeLayout.CENTER_IN_PARENT)
+                                  targetWindow.layoutParams = lp
+                                  targetWindow.x = curX
+                                  targetWindow.y = curY
+                              }
+                              dX = targetWindow.x - event.rawX
+                              dY = targetWindow.y - event.rawY
+                              true
+                          }
+                          MotionEvent.ACTION_MOVE -> {
+                              val maxX = (parent.width - targetWindow.width).coerceAtLeast(0).toFloat()
+                              val maxY = (parent.height - targetWindow.height - dp(48)).coerceAtLeast(0).toFloat()
+                              targetWindow.x = (event.rawX + dX).coerceIn(0f, maxX)
+                              targetWindow.y = (event.rawY + dY).coerceIn(0f, maxY)
+                              true
+                          }
+                          else -> false
+                      }
+                  }
+              }
+
+              @SuppressLint("ClickableViewAccessibility")
+              private fun attachResizeToCorner(
+                  gripHandle: View,
+                  targetWindow: View,
+                  state: WindowChromeState,
+                  maxBtn: TextView
+              ) {
+                  var startRawX = 0f
+                  var startRawY = 0f
+                  var startW = 0
+                  var startH = 0
+                  var startX = 0f
+
+                  gripHandle.setOnTouchListener { _, event ->
+                      val parent = targetWindow.parent as? View ?: return@setOnTouchListener false
+                      val lp = targetWindow.layoutParams as? RelativeLayout.LayoutParams ?: return@setOnTouchListener false
+
+                      when (event.action) {
+                          MotionEvent.ACTION_DOWN -> {
+                              targetWindow.bringToFront()
+                              if (state.isMaximized) {
+                                  state.isMaximized = false
+                                  maxBtn.text = "▢"
+                              }
+                              if (lp.rules[RelativeLayout.CENTER_IN_PARENT] != 0) {
+                                  val curX = targetWindow.x
+                                  val curY = targetWindow.y
+                                  lp.removeRule(RelativeLayout.CENTER_IN_PARENT)
+                                  targetWindow.layoutParams = lp
+                                  targetWindow.x = curX
+                                  targetWindow.y = curY
+                              }
+                              startRawX = event.rawX
+                              startRawY = event.rawY
+                              startW = targetWindow.width.takeIf { it > 0 } ?: lp.width
+                              startH = targetWindow.height.takeIf { it > 0 } ?: lp.height
+                              startX = targetWindow.x
+                              true
+                          }
+                          MotionEvent.ACTION_MOVE -> {
+                              val minW = dp(220)
+                              val minH = dp(170)
+                              val maxW = parent.width.coerceAtLeast(minW)
+                              val maxH = (parent.height - dp(48)).coerceAtLeast(minH)
+
+                              val deltaX = event.rawX - startRawX
+                              val deltaY = event.rawY - startRawY
+
+                              val newW = if (isEnglish()) {
+                                  (startW + deltaX.toInt()).coerceIn(minW, maxW)
+                              } else {
+                                  (startW - deltaX.toInt()).coerceIn(minW, maxW)
+                              }
+                              val newH = (startH + deltaY.toInt()).coerceIn(minH, maxH)
+
+                              if (!isEnglish()) {
+                                  val widthDiff = newW - startW
+                                  targetWindow.x = (startX - widthDiff).coerceIn(0f, (parent.width - newW).coerceAtLeast(0).toFloat())
+                              }
+
+                              lp.width = newW
+                              lp.height = newH
+                              targetWindow.layoutParams = lp
+                              state.savedW = newW
+                              state.savedH = newH
+                              true
+                          }
+                          else -> false
+                      }
+                  }
               }
 
               // ==================== WIDGET SIZE MANAGEMENT ====================
@@ -820,17 +1310,19 @@ jobs:
               // ==================== PERSISTENCE: DEFAULT ENGLISH LTR ====================
 
               private fun initDefaultDesktopStateIfNeeded() {
-                  if (prefs.getBoolean("v51_en_default_initialized", false)) return
-                  val initialApps = allApps.take(6).map { it.packageName }.toSet()
+                  if (prefs.getBoolean("v60_initialized", false)) return
+                  val initialApps = allApps.take(5).map { it.packageName }.toSet()
                   prefs.edit()
                       .putStringSet("desktop_apps", initialApps)
                       .putString("active_widgets_json", """["clock","calendar"]""")
                       .putString("ui_lang", "en")
                       .putBoolean("hybrid_hebrew_calendar", false)
+                      .putBoolean("non_samsung_custom_frame", !isSamsungDevice())
+                      .putBoolean("large_window_controls", true)
                       .putBoolean("launch_mode_freeform", true)
                       .putInt("widget_size_level", 0)
                       .putInt("icon_size_dp", 36)
-                      .putBoolean("v51_en_default_initialized", true)
+                      .putBoolean("v60_initialized", true)
                       .apply()
               }
 
@@ -1173,7 +1665,7 @@ jobs:
                       setPadding(dp(8), dp(3), dp(8), dp(3))
                   }
 
-                  // 1. Start Button (Windows 11 Fluent Logo)
+                  // 1. Start Button
                   val winStartBtn = FrameLayout(this).apply {
                       setPadding(dp(7), dp(7), dp(7), dp(7))
                       background = createGlassPill(Color.parseColor("#242A38"), 10, Color.parseColor("#2EFFFFFF"))
@@ -1197,14 +1689,14 @@ jobs:
                   }
                   taskbar.addView(winStartBtn)
 
-                  // 2. Windows 11 Rounded Search Pill ("Search" / "חיפוש")
+                  // 2. Search Pill
                   val searchPill = LinearLayout(this).apply {
                       layoutDirection = layoutDir
                       orientation = LinearLayout.HORIZONTAL
                       gravity = Gravity.CENTER_VERTICAL
                       setPadding(dp(10), dp(4), dp(8), dp(4))
                       background = createGlassPill(Color.parseColor("#252B38"), 18, Color.parseColor("#2EFFFFFF"))
-                      layoutParams = LinearLayout.LayoutParams(dp(116), dp(32)).apply {
+                      layoutParams = LinearLayout.LayoutParams(dp(106), dp(32)).apply {
                           marginEnd = dp(6)
                       }
                       setOnClickListener {
@@ -1223,13 +1715,9 @@ jobs:
                       setPadding(dp(6), 0, dp(4), 0)
                       layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
                   })
-                  searchPill.addView(TextView(this).apply {
-                      text = "🌤️"
-                      textSize = 12f
-                  })
                   taskbar.addView(searchPill)
 
-                  // 3. Active Floating Windows / Apps Bar
+                  // 3. Active Windows Taskbar (Minimize / Restore only from here!)
                   val taskScroll = HorizontalScrollView(this).apply {
                       layoutDirection = layoutDir
                       isHorizontalScrollBarEnabled = false
@@ -1246,7 +1734,7 @@ jobs:
                   taskScroll.addView(taskbarWindowsBar)
                   taskbar.addView(taskScroll)
 
-                  // 4. Language Indicator Chip (ENG / עב)
+                  // 4. Language Chip (ENG / עב)
                   trayLangChip = TextView(this).apply {
                       text = if (isEnglish()) "ENG" else "עב"
                       setTextColor(Color.parseColor("#60CDFF"))
@@ -1265,7 +1753,7 @@ jobs:
                   }
                   taskbar.addView(trayLangChip)
 
-                  // 5. Windows 11 System Tray
+                  // 5. System Tray
                   val trayBox = LinearLayout(this).apply {
                       layoutDirection = layoutDir
                       orientation = LinearLayout.HORIZONTAL
@@ -1310,7 +1798,7 @@ jobs:
                       setPadding(dp(3), 0, dp(6), 0)
                   }
                   trayDateTimeText = TextView(this).apply {
-                      text = "17:00\n12/13/2026"
+                      text = "17:00\n12/15/2026"
                       setTextColor(Color.WHITE)
                       textSize = 9.5f
                       gravity = endGravity()
@@ -1345,6 +1833,7 @@ jobs:
                           closeFolderPopup()
                           if (explorerWindow != null && !explorerMinimized) minimizeExplorer()
                           if (notepadWindow != null && !notepadMinimized) minimizeNotepad()
+                          if (browserWindow != null && !browserMinimized) minimizeBrowser()
                           if (settingsWindow != null && !settingsMinimized) minimizeSettingsWindow()
                       }
                   }
@@ -1648,6 +2137,14 @@ jobs:
 
               private fun buildStartMenuItemsList(apps: List<AppEntry>): List<DesktopItem> {
                   val result = mutableListOf<DesktopItem>()
+                  result.add(
+                      DesktopItem(
+                          id = "builtin.browser",
+                          title = tr("דפדפן", "Browser"),
+                          type = DesktopItemType.BUILTIN_BROWSER,
+                          icon = ContextCompat.getDrawable(this, R.drawable.ic_ui_browser)
+                      )
+                  )
                   result.add(
                       DesktopItem(
                           id = "builtin.notepad",
@@ -2240,6 +2737,14 @@ jobs:
                   )
                   items.add(
                       DesktopItem(
+                          id = "builtin.browser",
+                          title = tr("דפדפן", "Browser"),
+                          type = DesktopItemType.BUILTIN_BROWSER,
+                          icon = ContextCompat.getDrawable(this, R.drawable.ic_ui_browser)
+                      )
+                  )
+                  items.add(
+                      DesktopItem(
                           id = "builtin.notepad",
                           title = tr("פנקס רשימות", "Notepad"),
                           type = DesktopItemType.BUILTIN_NOTEPAD,
@@ -2302,6 +2807,7 @@ jobs:
               private fun handleDesktopOrStartItemClick(item: DesktopItem) {
                   when (item.type) {
                       DesktopItemType.BUILTIN_EXPLORER -> openOrToggleExplorer()
+                      DesktopItemType.BUILTIN_BROWSER -> openOrToggleBrowser()
                       DesktopItemType.BUILTIN_NOTEPAD -> openOrToggleNotepad()
                       DesktopItemType.BUILTIN_SETTINGS -> openOrToggleSettingsWindow()
                       DesktopItemType.SHORTCUT_FOLDER -> openShortcutFolderPopup(item.id)
@@ -2314,6 +2820,7 @@ jobs:
 
               private fun showDesktopRightClickMenu() {
                   val options = arrayOf(
+                      tr("🌐 פתח דפדפן צף (עם גרירה ושינוי גודל)", "🌐 Open Floating Browser (Drag & Resize)"),
                       tr("📘 צור קובץ Word חדש (.docx)", "📘 New Word Document (.docx)"),
                       tr("📁 תיקיית קיצורי דרך חדשה", "📁 New Shortcut Folder"),
                       tr("🧩 הוסף ווידג'ט לשולחן העבודה...", "🧩 Add Desktop Widget..."),
@@ -2327,14 +2834,15 @@ jobs:
                       .setTitle(tr("אפשרויות שולחן עבודה", "Desktop Options"))
                       .setItems(options) { _, which ->
                           when (which) {
-                              0 -> promptCreateNewWordFile()
-                              1 -> promptCreateShortcutFolder()
-                              2 -> promptAddWidgetDialog()
-                              3 -> cycleWidgetSizeLevel()
-                              4 -> toggleLanguageAndRebuild()
-                              5 -> openOrToggleNotepad()
-                              6 -> openOrToggleExplorer()
-                              7 -> openOrToggleSettingsWindow()
+                              0 -> openOrToggleBrowser()
+                              1 -> promptCreateNewWordFile()
+                              2 -> promptCreateShortcutFolder()
+                              3 -> promptAddWidgetDialog()
+                              4 -> cycleWidgetSizeLevel()
+                              5 -> toggleLanguageAndRebuild()
+                              6 -> openOrToggleNotepad()
+                              7 -> openOrToggleExplorer()
+                              8 -> openOrToggleSettingsWindow()
                           }
                       }
                       .show()
@@ -2679,141 +3187,240 @@ jobs:
                   }
               }
 
-              // ==================== FILE EXPLORER ====================
+              // ==================== FLOATING BROWSER (CUSTOM DRAG/RESIZE/MINIMIZE) ====================
 
-              @SuppressLint("ClickableViewAccessibility")
+              @SuppressLint("SetJavaScriptEnabled")
+              private fun openOrToggleBrowser() {
+                  val existing = browserWindow
+                  if (existing == null) {
+                      val w = minOf(dp(500), (resources.displayMetrics.widthPixels * 0.92).toInt())
+                      val h = minOf(dp(420), (resources.displayMetrics.heightPixels * 0.76).toInt())
+
+                      val win = createManagedFloatingWindow(
+                          titleText = tr("דפדפן אינטרנט", "Web Browser"),
+                          iconRes = R.drawable.ic_ui_browser,
+                          defaultW = w,
+                          defaultH = h,
+                          onMinimize = { minimizeBrowser() },
+                          onClose = { closeBrowser() }
+                      ) { body ->
+                          val layoutDir = dir()
+                          val navBar = LinearLayout(this).apply {
+                              layoutDirection = layoutDir
+                              orientation = LinearLayout.HORIZONTAL
+                              gravity = Gravity.CENTER_VERTICAL
+                              setBackgroundColor(Color.parseColor("#1C212E"))
+                              setPadding(dp(6), dp(4), dp(6), dp(4))
+                          }
+
+                          val webView = WebView(this)
+                          browserWebView = webView
+
+                          val urlInput = EditText(this).apply {
+                              layoutDirection = View.LAYOUT_DIRECTION_LTR
+                              gravity = Gravity.LEFT or Gravity.CENTER_VERTICAL
+                              hint = "https://www.google.com"
+                              setHintTextColor(Color.parseColor("#64748B"))
+                              setTextColor(Color.WHITE)
+                              textSize = 11f
+                              setSingleLine(true)
+                              imeOptions = EditorInfo.IME_ACTION_GO
+                              setPadding(dp(8), dp(4), dp(8), dp(4))
+                              background = createGlassPill(Color.parseColor("#12151C"), 8, Color.parseColor("#2EFFFFFF"))
+                              layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                                  marginStart = dp(4)
+                                  marginEnd = dp(4)
+                              }
+                          }
+
+                          fun navigateTo(raw: String) {
+                              val trimmed = raw.trim()
+                              if (trimmed.isEmpty()) return
+                              val target = when {
+                                  trimmed.startsWith("http://") || trimmed.startsWith("https://") -> trimmed
+                                  trimmed.contains(".") && !trimmed.contains(" ") -> "https://$trimmed"
+                                  else -> "https://www.google.com/search?q=${Uri.encode(trimmed)}"
+                              }
+                              webView.loadUrl(target)
+                          }
+
+                          urlInput.setOnEditorActionListener { _, actionId, event ->
+                              if (actionId == EditorInfo.IME_ACTION_GO ||
+                                  (event != null && event.keyCode == KeyEvent.KEYCODE_ENTER && event.action == KeyEvent.ACTION_DOWN)
+                              ) {
+                                  navigateTo(urlInput.text.toString())
+                                  true
+                              } else {
+                                  false
+                              }
+                          }
+
+                          navBar.addView(createMiniChip("◀") { if (webView.canGoBack()) webView.goBack() })
+                          navBar.addView(createMiniChip("▶") { if (webView.canGoForward()) webView.goForward() })
+                          navBar.addView(createMiniChip("↻") { webView.reload() })
+                          navBar.addView(urlInput)
+                          navBar.addView(createMiniChip(tr("עבור", "Go"), Color.parseColor("#0284C7")) {
+                              navigateTo(urlInput.text.toString())
+                          })
+                          body.addView(navBar)
+
+                          webView.apply {
+                              layoutParams = LinearLayout.LayoutParams(
+                                  ViewGroup.LayoutParams.MATCH_PARENT,
+                                  0,
+                                  1f
+                              )
+                              settings.javaScriptEnabled = true
+                              settings.domStorageEnabled = true
+                              settings.cacheMode = WebSettings.LOAD_DEFAULT
+                              webChromeClient = WebChromeClient()
+                              webViewClient = object : WebViewClient() {
+                                  override fun onPageFinished(view: WebView?, url: String?) {
+                                      super.onPageFinished(view, url)
+                                      if (url != null) urlInput.setText(url)
+                                  }
+                              }
+                              loadUrl("https://www.google.com")
+                          }
+                          body.addView(webView)
+                      }
+
+                      browserWindow = win
+                      browserMinimized = false
+                      registerTask(
+                          TaskWindowItem(
+                              id = "internal.browser",
+                              title = tr("דפדפן", "Browser"),
+                              icon = ContextCompat.getDrawable(this, R.drawable.ic_ui_browser),
+                              isMinimized = false,
+                              onToggle = {
+                                  if (browserMinimized) restoreBrowser() else minimizeBrowser()
+                              },
+                              onClose = { closeBrowser() }
+                          )
+                      )
+                  } else {
+                      if (browserMinimized) restoreBrowser() else minimizeBrowser()
+                  }
+              }
+
+              private fun minimizeBrowser() {
+                  browserWindow?.visibility = View.GONE
+                  browserMinimized = true
+                  updateTaskMinimized("internal.browser", true)
+              }
+
+              private fun restoreBrowser() {
+                  browserWindow?.visibility = View.VISIBLE
+                  browserWindow?.bringToFront()
+                  browserMinimized = false
+                  updateTaskMinimized("internal.browser", false)
+              }
+
+              private fun closeBrowser() {
+                  browserWebView?.destroy()
+                  browserWebView = null
+                  browserWindow?.let { rootLayout.removeView(it) }
+                  browserWindow = null
+                  browserMinimized = false
+                  removeTask("internal.browser")
+              }
+
+              // ==================== FILE EXPLORER (CUSTOM DRAG/RESIZE/MINIMIZE) ====================
+
               private fun openOrToggleExplorer() {
                   val existing = explorerWindow
-                  val layoutDir = dir()
                   if (existing == null) {
                       val w = minOf(dp(520), (resources.displayMetrics.widthPixels * 0.92).toInt())
                       val h = minOf(dp(380), (resources.displayMetrics.heightPixels * 0.72).toInt())
 
-                      val win = LinearLayout(this).apply {
-                          layoutDirection = layoutDir
-                          orientation = LinearLayout.VERTICAL
-                          elevation = dp(20).toFloat()
-                          background = createGlassPill(Color.parseColor("#F7181B23"), 14, Color.parseColor("#35FFFFFF"))
-                          isClickable = true
-                      }
-
-                      val header = LinearLayout(this).apply {
-                          layoutDirection = layoutDir
-                          orientation = LinearLayout.HORIZONTAL
-                          gravity = Gravity.CENTER_VERTICAL
-                          setBackgroundColor(Color.parseColor("#20242F"))
-                          setPadding(dp(10), dp(7), dp(8), dp(7))
-                      }
-                      header.addView(ImageView(this).apply {
-                          setImageResource(R.drawable.ic_ui_explorer)
-                          layoutParams = LinearLayout.LayoutParams(dp(18), dp(18)).apply { marginEnd = dp(6) }
-                      })
-                      header.addView(TextView(this).apply {
-                          text = tr("סייר הקבצים - מחשב זה", "File Explorer - This PC")
-                          setTextColor(Color.WHITE)
-                          textSize = 12f
-                          typeface = Typeface.DEFAULT_BOLD
-                          gravity = startGravity()
-                          layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-                      })
-                      header.addView(TextView(this).apply {
-                          text = "—"
-                          setTextColor(Color.WHITE)
-                          textSize = 12f
-                          setPadding(dp(10), dp(2), dp(10), dp(2))
-                          setOnClickListener { minimizeExplorer() }
-                      })
-                      header.addView(TextView(this).apply {
-                          text = "✕"
-                          setTextColor(Color.parseColor("#FCA5A5"))
-                          textSize = 12f
-                          setPadding(dp(8), dp(2), dp(8), dp(2))
-                          setOnClickListener { closeExplorer() }
-                      })
-                      attachDragToWindow(header, win)
-                      win.addView(header)
-
-                      val navBar = LinearLayout(this).apply {
-                          layoutDirection = layoutDir
-                          orientation = LinearLayout.HORIZONTAL
-                          setBackgroundColor(Color.parseColor("#1C1F2A"))
-                          setPadding(dp(6), dp(5), dp(6), dp(5))
-                      }
-                      navBar.addView(createMiniChip(tr("⬆️ למעלה", "⬆️ Up")) {
-                          val p = explorerCurrentDir.parentFile
-                          if (p != null) refreshExplorerDir(p)
-                      })
-                      navBar.addView(createMiniChip(tr("מחשב זה", "This PC")) {
-                          refreshExplorerDir(Environment.getExternalStorageDirectory())
-                      })
-                      navBar.addView(createMiniChip(tr("הורדות", "Downloads")) {
-                          refreshExplorerDir(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS))
-                      })
-                      navBar.addView(createMiniChip(tr("מסמכים", "Documents")) {
-                          refreshExplorerDir(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS))
-                      })
-                      navBar.addView(createMiniChip(tr("+ מסמך Word", "+ New Word"), Color.parseColor("#0284C7")) {
-                          promptCreateNewWordFile()
-                      })
-                      win.addView(navBar)
-
-                      explorerPathText = TextView(this).apply {
-                          text = explorerCurrentDir.absolutePath
-                          setTextColor(Color.parseColor("#60CDFF"))
-                          textSize = 10f
-                          gravity = Gravity.LEFT
-                          maxLines = 1
-                          ellipsize = TextUtils.TruncateAt.START
-                          setBackgroundColor(Color.parseColor("#12151C"))
-                          setPadding(dp(10), dp(4), dp(10), dp(4))
-                      }
-                      win.addView(explorerPathText)
-
-                      explorerPermBanner = LinearLayout(this).apply {
-                          layoutDirection = layoutDir
-                          orientation = LinearLayout.HORIZONTAL
-                          gravity = Gravity.CENTER_VERTICAL
-                          setBackgroundColor(Color.parseColor("#451A03"))
-                          setPadding(dp(10), dp(6), dp(10), dp(6))
-                          visibility = View.GONE
-                      }
-                      explorerPermBanner.addView(TextView(this).apply {
-                          text = tr("נדרשת הרשאת קבצים להצגת תיקיות המכשיר", "Storage permission required to browse files")
-                          setTextColor(Color.parseColor("#FDE68A"))
-                          textSize = 10f
-                          gravity = startGravity()
-                          layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-                      })
-                      explorerPermBanner.addView(TextView(this).apply {
-                          text = tr("אשר גישה", "Grant Access")
-                          setTextColor(Color.WHITE)
-                          textSize = 10f
-                          setPadding(dp(10), dp(4), dp(10), dp(4))
-                          background = createGlassPill(Color.parseColor("#D97706"), 6)
-                          setOnClickListener { requestStoragePermission() }
-                      })
-                      win.addView(explorerPermBanner)
-
-                      explorerListView = ListView(this).apply {
-                          layoutDirection = layoutDir
-                          dividerHeight = 1
-                          layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
-                          setOnItemClickListener { _, _, pos, _ ->
-                              val f = explorerItems[pos]
-                              if (f.isDirectory) refreshExplorerDir(f)
-                              else openFileWithExternalApp(f)
+                      val win = createManagedFloatingWindow(
+                          titleText = tr("סייר הקבצים - מחשב זה", "File Explorer - This PC"),
+                          iconRes = R.drawable.ic_ui_explorer,
+                          defaultW = w,
+                          defaultH = h,
+                          onMinimize = { minimizeExplorer() },
+                          onClose = { closeExplorer() }
+                      ) { body ->
+                          val layoutDir = dir()
+                          val navBar = LinearLayout(this).apply {
+                              layoutDirection = layoutDir
+                              orientation = LinearLayout.HORIZONTAL
+                              setBackgroundColor(Color.parseColor("#1C1F2A"))
+                              setPadding(dp(6), dp(5), dp(6), dp(5))
                           }
-                          setOnItemLongClickListener { _, _, pos, _ ->
-                              showExplorerFileOptions(explorerItems[pos])
-                              true
-                          }
-                      }
-                      win.addView(explorerListView)
+                          navBar.addView(createMiniChip(tr("⬆️ למעלה", "⬆️ Up")) {
+                              val p = explorerCurrentDir.parentFile
+                              if (p != null) refreshExplorerDir(p)
+                          })
+                          navBar.addView(createMiniChip(tr("מחשב זה", "This PC")) {
+                              refreshExplorerDir(Environment.getExternalStorageDirectory())
+                          })
+                          navBar.addView(createMiniChip(tr("הורדות", "Downloads")) {
+                              refreshExplorerDir(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS))
+                          })
+                          navBar.addView(createMiniChip(tr("מסמכים", "Documents")) {
+                              refreshExplorerDir(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS))
+                          })
+                          navBar.addView(createMiniChip(tr("+ מסמך Word", "+ New Word"), Color.parseColor("#0284C7")) {
+                              promptCreateNewWordFile()
+                          })
+                          body.addView(navBar)
 
-                      val params = RelativeLayout.LayoutParams(w, h).apply {
-                          addRule(RelativeLayout.CENTER_IN_PARENT)
+                          explorerPathText = TextView(this).apply {
+                              text = explorerCurrentDir.absolutePath
+                              setTextColor(Color.parseColor("#60CDFF"))
+                              textSize = 10f
+                              gravity = Gravity.LEFT
+                              maxLines = 1
+                              ellipsize = TextUtils.TruncateAt.START
+                              setBackgroundColor(Color.parseColor("#12151C"))
+                              setPadding(dp(10), dp(4), dp(10), dp(4))
+                          }
+                          body.addView(explorerPathText)
+
+                          explorerPermBanner = LinearLayout(this).apply {
+                              layoutDirection = layoutDir
+                              orientation = LinearLayout.HORIZONTAL
+                              gravity = Gravity.CENTER_VERTICAL
+                              setBackgroundColor(Color.parseColor("#451A03"))
+                              setPadding(dp(10), dp(6), dp(10), dp(6))
+                              visibility = View.GONE
+                          }
+                          explorerPermBanner.addView(TextView(this).apply {
+                              text = tr("נדרשת הרשאת קבצים להצגת תיקיות המכשיר", "Storage permission required to browse files")
+                              setTextColor(Color.parseColor("#FDE68A"))
+                              textSize = 10f
+                              gravity = startGravity()
+                              layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                          })
+                          explorerPermBanner.addView(TextView(this).apply {
+                              text = tr("אשר גישה", "Grant Access")
+                              setTextColor(Color.WHITE)
+                              textSize = 10f
+                              setPadding(dp(10), dp(4), dp(10), dp(4))
+                              background = createGlassPill(Color.parseColor("#D97706"), 6)
+                              setOnClickListener { requestStoragePermission() }
+                          })
+                          body.addView(explorerPermBanner)
+
+                          explorerListView = ListView(this).apply {
+                              layoutDirection = layoutDir
+                              dividerHeight = 1
+                              layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
+                              setOnItemClickListener { _, _, pos, _ ->
+                                  val f = explorerItems[pos]
+                                  if (f.isDirectory) refreshExplorerDir(f)
+                                  else openFileWithExternalApp(f)
+                              }
+                              setOnItemLongClickListener { _, _, pos, _ ->
+                                  showExplorerFileOptions(explorerItems[pos])
+                                  true
+                              }
+                          }
+                          body.addView(explorerListView)
                       }
-                      rootLayout.addView(win, params)
+
                       explorerWindow = win
                       explorerMinimized = false
                       refreshExplorerDir(explorerCurrentDir)
@@ -2928,209 +3535,209 @@ jobs:
                   }
               }
 
-              // ==================== WINDOWS 11 SETTINGS WINDOW ====================
+              // ==================== WINDOWS 11 SETTINGS WINDOW (CUSTOM DRAG/RESIZE/MINIMIZE) ====================
 
-              @SuppressLint("ClickableViewAccessibility")
               private fun openOrToggleSettingsWindow() {
                   val existing = settingsWindow
-                  val layoutDir = dir()
                   if (existing == null) {
-                      val w = minOf(dp(440), (resources.displayMetrics.widthPixels * 0.90).toInt())
-                      val h = minOf(dp(440), (resources.displayMetrics.heightPixels * 0.78).toInt())
+                      val w = minOf(dp(450), (resources.displayMetrics.widthPixels * 0.90).toInt())
+                      val h = minOf(dp(450), (resources.displayMetrics.heightPixels * 0.78).toInt())
 
-                      val win = LinearLayout(this).apply {
-                          layoutDirection = layoutDir
-                          orientation = LinearLayout.VERTICAL
-                          elevation = dp(22).toFloat()
-                          background = createGlassPill(Color.parseColor("#F7181B23"), 16, Color.parseColor("#35FFFFFF"))
-                          isClickable = true
-                      }
-
-                      val header = LinearLayout(this).apply {
-                          layoutDirection = layoutDir
-                          orientation = LinearLayout.HORIZONTAL
-                          gravity = Gravity.CENTER_VERTICAL
-                          setBackgroundColor(Color.parseColor("#20242F"))
-                          setPadding(dp(12), dp(8), dp(10), dp(8))
-                      }
-                      header.addView(ImageView(this).apply {
-                          setImageResource(R.drawable.ic_ui_settings)
-                          layoutParams = LinearLayout.LayoutParams(dp(18), dp(18)).apply { marginEnd = dp(6) }
-                      })
-                      header.addView(TextView(this).apply {
-                          text = tr("הגדרות • Windows 11", "Settings • Windows 11")
-                          setTextColor(Color.WHITE)
-                          textSize = 13f
-                          typeface = Typeface.DEFAULT_BOLD
-                          gravity = startGravity()
-                          layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-                      })
-                      header.addView(TextView(this).apply {
-                          text = "—"
-                          setTextColor(Color.WHITE)
-                          textSize = 12f
-                          setPadding(dp(10), dp(2), dp(10), dp(2))
-                          setOnClickListener { minimizeSettingsWindow() }
-                      })
-                      header.addView(TextView(this).apply {
-                          text = "✕"
-                          setTextColor(Color.parseColor("#FCA5A5"))
-                          textSize = 12f
-                          setPadding(dp(8), dp(2), dp(8), dp(2))
-                          setOnClickListener { closeSettingsWindow() }
-                      })
-                      attachDragToWindow(header, win)
-                      win.addView(header)
-
-                      val scroll = ScrollView(this).apply {
-                          layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
-                      }
-                      val content = LinearLayout(this).apply {
-                          layoutDirection = layoutDir
-                          orientation = LinearLayout.VERTICAL
-                          setPadding(dp(12), dp(10), dp(12), dp(12))
-                      }
-
-                      // 1. Hebrew Interface & RTL Toggle (Optional - Off by default)
-                      content.addView(createHyperSettingSwitchCard(
-                          title = "🌐 ממשק בעברית ויישור לימין (Hebrew RTL)",
-                          subtitle = tr(
-                              "הפוך את כל ממשק המערכת לעברית ויישור לימין (ברירת מחדל: אנגלית)",
-                              "Switch entire desktop interface to Hebrew (RTL) — Default: English (LTR)"
-                          ),
-                          initialChecked = !isEnglish()
-                      ) { checkedHebrew ->
-                          if (checkedHebrew == isEnglish()) {
-                              toggleLanguageAndRebuild()
+                      val win = createManagedFloatingWindow(
+                          titleText = tr("הגדרות • Windows 11", "Settings • Windows 11"),
+                          iconRes = R.drawable.ic_ui_settings,
+                          defaultW = w,
+                          defaultH = h,
+                          onMinimize = { minimizeSettingsWindow() },
+                          onClose = { closeSettingsWindow() }
+                      ) { body ->
+                          val layoutDir = dir()
+                          val scroll = ScrollView(this).apply {
+                              layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
                           }
-                      })
+                          val content = LinearLayout(this).apply {
+                              layoutDirection = layoutDir
+                              orientation = LinearLayout.VERTICAL
+                              setPadding(dp(12), dp(10), dp(12), dp(12))
+                          }
 
-                      // 2. Hybrid Hebrew Calendar Toggle (Optional - Off by default)
-                      content.addView(createHyperSettingSwitchCard(
-                          title = tr("✡️ הוסף לוח שנה עברי (משולב)", "✡️ Add Hebrew Calendar (Hybrid View)"),
-                          subtitle = tr(
-                              "הצג תאריכים עבריים בגימטריה בלוח השנה ובשעון לצד הלועזי",
-                              "Show Hebrew Gematria dates alongside Gregorian dates in Calendar & Clock"
-                          ),
-                          initialChecked = isHybridCalendarEnabled()
-                      ) { checked ->
-                          prefs.edit().putBoolean("hybrid_hebrew_calendar", checked).apply()
-                          renderDesktopWidgets()
-                      })
+                          // 1. Non-Samsung Custom Window Frame Engine
+                          content.addView(createHyperSettingSwitchCard(
+                              title = tr("🪟 מעטפת חלונות צפים למכשירים שאינם סמסונג", "🪟 Non-Samsung Custom Window Frame"),
+                              subtitle = tr(
+                                  "מוסיף לכל חלון כפתורי מזעור/הגדלה/סגירה, גרירה, ידית שינוי גודל וסרגל שליטה צף",
+                                  "Adds drag, resize grip, minimize/maximize frame & floating control bar for non-Samsung phones"
+                              ),
+                              initialChecked = isNonSamsungCustomFrameEnabled()
+                          ) { checked ->
+                              prefs.edit().putBoolean("non_samsung_custom_frame", checked).apply()
+                              if (checked && !canDrawOverlaysSafe()) {
+                                  Toast.makeText(
+                                      this,
+                                      tr("מומלץ לאשר 'הצגה מעל אפליקציות' עבור מעטפת לאפליקציות חיצוניות", "Enable 'Display over other apps' for external app window bar"),
+                                      Toast.LENGTH_LONG
+                                  ).show()
+                              }
+                          })
 
-                      content.addView(createHyperSettingSwitchCard(
-                          title = tr("🪟 מצב חלונות צפים (Freeform Mode)", "🪟 Floating Windows (Freeform Mode)"),
-                          subtitle = tr(
-                              "פתיחת אפליקציות בחלון צף ומניעת בועות מזעור",
-                              "Launch apps in resizable floating windows without pop-up bubbles"
-                          ),
-                          initialChecked = isFreeformModeEnabled()
-                      ) { checked ->
-                          prefs.edit().putBoolean("launch_mode_freeform", checked).apply()
-                          updateStartWindowModeChip()
-                      })
+                          // 2. Large Window Controls (For compact/keypad screens)
+                          content.addView(createHyperSettingSwitchCard(
+                              title = tr("🎛️ כפתורי חלון מוגדלים ונוחים ללחיצה", "🎛️ Large Window Titlebar & Resize Controls"),
+                              subtitle = tr(
+                                  "מגדיל את סרגל הכותרת, כפתורי המזעור/הגדלה וידית המתיחה",
+                                  "Enlarges titlebar buttons and corner resize handle for easier touch/keypad control"
+                              ),
+                              initialChecked = isLargeWindowControlsEnabled()
+                          ) { checked ->
+                              prefs.edit().putBoolean("large_window_controls", checked).apply()
+                          })
 
-                      val activeW = getActiveWidgets()
-                      content.addView(createHyperSettingSwitchCard(
-                          title = tr("🕒 ווידג'ט שעון דיגיטלי", "🕒 Digital Clock Widget"),
-                          subtitle = tr(
-                              "שעה, שניות ותאריך בראש שולחן העבודה",
-                              "Live time, seconds, and date at top of desktop"
-                          ),
-                          initialChecked = activeW.contains("clock")
-                      ) { checked ->
-                          val list = getActiveWidgets()
-                          if (checked && !list.contains("clock")) list.add("clock") else if (!checked) list.remove("clock")
-                          saveActiveWidgets(list)
-                      })
+                          // 3. Hebrew Interface & RTL Toggle (Optional - Off by default)
+                          content.addView(createHyperSettingSwitchCard(
+                              title = "🌐 ממשק בעברית ויישור לימין (Hebrew RTL)",
+                              subtitle = tr(
+                                  "הפוך את כל ממשק המערכת לעברית ויישור לימין (ברירת מחדל: אנגלית)",
+                                  "Switch entire desktop interface to Hebrew (RTL) — Default: English (LTR)"
+                              ),
+                              initialChecked = !isEnglish()
+                          ) { checkedHebrew ->
+                              if (checkedHebrew == isEnglish()) {
+                                  toggleLanguageAndRebuild()
+                              }
+                          })
 
-                      content.addView(createHyperSettingSwitchCard(
-                          title = tr("📅 ווידג'ט לוח שנה חודשי", "📅 Monthly Calendar Widget"),
-                          subtitle = tr(
-                              "לוח שנה אינטראקטיבי עם ניווט בין חודשים",
-                              "Interactive monthly calendar with month navigation"
-                          ),
-                          initialChecked = activeW.contains("calendar")
-                      ) { checked ->
-                          val list = getActiveWidgets()
-                          if (checked && !list.contains("calendar")) list.add("calendar") else if (!checked) list.remove("calendar")
-                          saveActiveWidgets(list)
-                      })
+                          // 4. Hybrid Hebrew Calendar Toggle (Optional - Off by default)
+                          content.addView(createHyperSettingSwitchCard(
+                              title = tr("✡️ הוסף לוח שנה עברי (משולב)", "✡️ Add Hebrew Calendar (Hybrid View)"),
+                              subtitle = tr(
+                                  "הצג תאריכים עבריים בגימטריה בלוח השנה ובשעון לצד הלועזי",
+                                  "Show Hebrew Gematria dates alongside Gregorian dates in Calendar & Clock"
+                              ),
+                              initialChecked = isHybridCalendarEnabled()
+                          ) { checked ->
+                              prefs.edit().putBoolean("hybrid_hebrew_calendar", checked).apply()
+                              renderDesktopWidgets()
+                          })
 
-                      content.addView(createHyperSettingSwitchCard(
-                          title = tr("📊 ווידג'ט מוניטור מערכת", "📊 System Monitor Widget"),
-                          subtitle = tr(
-                              "תצוגת זיכרון RAM פנוי ומצב סוללה חי",
-                              "Live available RAM and battery status"
-                          ),
-                          initialChecked = activeW.contains("sysmon")
-                      ) { checked ->
-                          val list = getActiveWidgets()
-                          if (checked && !list.contains("sysmon")) list.add("sysmon") else if (!checked) list.remove("sysmon")
-                          saveActiveWidgets(list)
-                      })
+                          // 5. Freeform Mode Toggle
+                          content.addView(createHyperSettingSwitchCard(
+                              title = tr("📐 פתיחת אפליקציות חיצוניות במצב Freeform", "📐 Launch External Apps in Freeform Mode"),
+                              subtitle = tr(
+                                  "פתיחת אפליקציות אנדרואיד כחלון צף (דורש Freeform באפשרויות מפתח במכשירי AOSP/שיאומי)",
+                                  "Launch external apps as floating windows (enable Freeform in Developer Options on AOSP/Xiaomi)"
+                              ),
+                              initialChecked = isFreeformModeEnabled()
+                          ) { checked ->
+                              prefs.edit().putBoolean("launch_mode_freeform", checked).apply()
+                              updateStartWindowModeChip()
+                          })
 
-                      content.addView(createHyperSettingSwitchCard(
-                          title = tr("📌 ווידג'ט פתק דביק חי", "📌 Live Sticky Note Widget"),
-                          subtitle = tr(
-                              "כתיבת תזכורות ישירות על שולחן העבודה",
-                              "Jot down quick reminders directly on the desktop"
-                          ),
-                          initialChecked = activeW.contains("stickynote")
-                      ) { checked ->
-                          val list = getActiveWidgets()
-                          if (checked && !list.contains("stickynote")) list.add("stickynote") else if (!checked) list.remove("stickynote")
-                          saveActiveWidgets(list)
-                      })
+                          val activeW = getActiveWidgets()
+                          content.addView(createHyperSettingSwitchCard(
+                              title = tr("🕒 ווידג'ט שעון דיגיטלי", "🕒 Digital Clock Widget"),
+                              subtitle = tr(
+                                  "שעה, שניות ותאריך בראש שולחן העבודה",
+                                  "Live time, seconds, and date at top of desktop"
+                              ),
+                              initialChecked = activeW.contains("clock")
+                          ) { checked ->
+                              val list = getActiveWidgets()
+                              if (checked && !list.contains("clock")) list.add("clock") else if (!checked) list.remove("clock")
+                              saveActiveWidgets(list)
+                          })
 
-                      val currentSize = prefs.getInt("icon_size_dp", 36)
-                      content.addView(createHyperSettingSwitchCard(
-                          title = tr("🔍 סמלים קומפקטיים במיוחד (30dp)", "🔍 Compact Desktop Icons (30dp)"),
-                          subtitle = tr(
-                              "הקטנת סמלי שולחן העבודה לצפיפות גבוהה יותר",
-                              "Smaller desktop icons for higher grid density"
-                          ),
-                          initialChecked = currentSize <= 30
-                      ) { compact ->
-                          prefs.edit().putInt("icon_size_dp", if (compact) 30 else 36).apply()
-                          refreshDesktopGrid()
-                      })
+                          content.addView(createHyperSettingSwitchCard(
+                              title = tr("📅 ווידג'ט לוח שנה חודשי", "📅 Monthly Calendar Widget"),
+                              subtitle = tr(
+                                  "לוח שנה אינטראקטיבי עם ניווט בין חודשים",
+                                  "Interactive monthly calendar with month navigation"
+                              ),
+                              initialChecked = activeW.contains("calendar")
+                          ) { checked ->
+                              val list = getActiveWidgets()
+                              if (checked && !list.contains("calendar")) list.add("calendar") else if (!checked) list.remove("calendar")
+                              saveActiveWidgets(list)
+                          })
 
-                      val actionsCard = LinearLayout(this).apply {
-                          layoutDirection = layoutDir
-                          orientation = LinearLayout.VERTICAL
-                          setPadding(dp(12), dp(10), dp(12), dp(10))
-                          background = createGlassPill(Color.parseColor("#222733"), 14)
-                          layoutParams = LinearLayout.LayoutParams(
-                              ViewGroup.LayoutParams.MATCH_PARENT,
-                              ViewGroup.LayoutParams.WRAP_CONTENT
-                          ).apply { topMargin = dp(8) }
+                          content.addView(createHyperSettingSwitchCard(
+                              title = tr("📊 ווידג'ט מוניטור מערכת", "📊 System Monitor Widget"),
+                              subtitle = tr(
+                                  "תצוגת זיכרון RAM פנוי ומצב סוללה חי",
+                                  "Live available RAM and battery status"
+                              ),
+                              initialChecked = activeW.contains("sysmon")
+                          ) { checked ->
+                              val list = getActiveWidgets()
+                              if (checked && !list.contains("sysmon")) list.add("sysmon") else if (!checked) list.remove("sysmon")
+                              saveActiveWidgets(list)
+                          })
+
+                          content.addView(createHyperSettingSwitchCard(
+                              title = tr("📌 ווידג'ט פתק דביק חי", "📌 Live Sticky Note Widget"),
+                              subtitle = tr(
+                                  "כתיבת תזכורות ישירות על שולחן העבודה",
+                                  "Jot down quick reminders directly on the desktop"
+                              ),
+                              initialChecked = activeW.contains("stickynote")
+                          ) { checked ->
+                              val list = getActiveWidgets()
+                              if (checked && !list.contains("stickynote")) list.add("stickynote") else if (!checked) list.remove("stickynote")
+                              saveActiveWidgets(list)
+                          })
+
+                          val currentSize = prefs.getInt("icon_size_dp", 36)
+                          content.addView(createHyperSettingSwitchCard(
+                              title = tr("🔍 סמלים קומפקטיים במיוחד (30dp)", "🔍 Compact Desktop Icons (30dp)"),
+                              subtitle = tr(
+                                  "הקטנת סמלי שולחן העבודה לצפיפות גבוהה יותר",
+                                  "Smaller desktop icons for higher grid density"
+                              ),
+                              initialChecked = currentSize <= 30
+                          ) { compact ->
+                              prefs.edit().putInt("icon_size_dp", if (compact) 30 else 36).apply()
+                              refreshDesktopGrid()
+                          })
+
+                          val actionsCard = LinearLayout(this).apply {
+                              layoutDirection = layoutDir
+                              orientation = LinearLayout.VERTICAL
+                              setPadding(dp(12), dp(10), dp(12), dp(10))
+                              background = createGlassPill(Color.parseColor("#222733"), 14)
+                              layoutParams = LinearLayout.LayoutParams(
+                                  ViewGroup.LayoutParams.MATCH_PARENT,
+                                  ViewGroup.LayoutParams.WRAP_CONTENT
+                              ).apply { topMargin = dp(8) }
+                          }
+
+                          val overlayStatus = if (canDrawOverlaysSafe()) {
+                              tr("✅ הרשאת מעטפת חלונות פעילה (Display over other apps)", "✅ Floating Window Overlay Permission Granted")
+                          } else {
+                              tr("🔓 אשר הרשאת מעטפת חלונות מעל אפליקציות (הקש כאן)", "🔓 Grant 'Display over other apps' Permission (Tap here)")
+                          }
+                          actionsCard.addView(createHyperActionBtn(overlayStatus) {
+                              requestOverlayPermission()
+                          })
+                          actionsCard.addView(createHyperActionBtn(tr("⤢ החלף גודל ווידג'טים (קומפקטי / בינוני / גדול)", "⤢ Cycle Widget Size (Compact / Medium / Large)")) {
+                              cycleWidgetSizeLevel()
+                          })
+                          actionsCard.addView(createHyperActionBtn(tr("🏠 הגדר כלאנצ'ר ברירת מחדל (מקש הבית)", "🏠 Set as Default Home Launcher")) {
+                              openDefaultLauncherPicker()
+                          })
+                          actionsCard.addView(createHyperActionBtn(tr("📁 צור תיקיית קיצורי דרך חדשה", "📁 Create New Shortcut Folder")) {
+                              promptCreateShortcutFolder()
+                          })
+                          actionsCard.addView(createHyperActionBtn(tr("📘 צור קובץ Word חדש (.docx)", "📘 Create New Word File (.docx)")) {
+                              promptCreateNewWordFile()
+                          })
+                          actionsCard.addView(createHyperActionBtn(tr("📱 פתח הגדרות מערכת אנדרואיד", "📱 Open Android System Settings")) {
+                              startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                          })
+
+                          content.addView(actionsCard)
+                          scroll.addView(content)
+                          body.addView(scroll)
                       }
 
-                      actionsCard.addView(createHyperActionBtn(tr("⤢ החלף גודל ווידג'טים (קומפקטי / בינוני / גדול)", "⤢ Cycle Widget Size (Compact / Medium / Large)")) {
-                          cycleWidgetSizeLevel()
-                      })
-                      actionsCard.addView(createHyperActionBtn(tr("🏠 הגדר כלאנצ'ר ברירת מחדל (מקש הבית)", "🏠 Set as Default Home Launcher")) {
-                          openDefaultLauncherPicker()
-                      })
-                      actionsCard.addView(createHyperActionBtn(tr("📁 צור תיקיית קיצורי דרך חדשה", "📁 Create New Shortcut Folder")) {
-                          promptCreateShortcutFolder()
-                      })
-                      actionsCard.addView(createHyperActionBtn(tr("📘 צור קובץ Word חדש (.docx)", "📘 Create New Word File (.docx)")) {
-                          promptCreateNewWordFile()
-                      })
-                      actionsCard.addView(createHyperActionBtn(tr("📱 פתח הגדרות מערכת אנדרואיד", "📱 Open Android System Settings")) {
-                          startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                      })
-
-                      content.addView(actionsCard)
-                      scroll.addView(content)
-                      win.addView(scroll)
-
-                      val params = RelativeLayout.LayoutParams(w, h).apply {
-                          addRule(RelativeLayout.CENTER_IN_PARENT)
-                      }
-                      rootLayout.addView(win, params)
                       settingsWindow = win
                       settingsMinimized = false
 
@@ -3570,7 +4177,7 @@ jobs:
                   }
               }
 
-              // ==================== NOTEPAD & PIN DIALOG ====================
+              // ==================== NOTEPAD (CUSTOM DRAG/RESIZE/MINIMIZE) ====================
 
               private fun showStartAppPinDialog(app: AppEntry) {
                   val desktopSet = getDesktopAppPackages()
@@ -3605,86 +4212,38 @@ jobs:
                       .show()
               }
 
-              @SuppressLint("ClickableViewAccessibility")
               private fun openOrToggleNotepad() {
                   val existing = notepadWindow
-                  val layoutDir = dir()
                   if (existing == null) {
                       val w = minOf(dp(420), (resources.displayMetrics.widthPixels * 0.88).toInt())
                       val h = minOf(dp(290), (resources.displayMetrics.heightPixels * 0.55).toInt())
 
-                      val win = LinearLayout(this).apply {
-                          layoutDirection = layoutDir
-                          orientation = LinearLayout.VERTICAL
-                          elevation = dp(20).toFloat()
-                          background = createGlassPill(Color.parseColor("#F7181B23"), 14, Color.parseColor("#35FFFFFF"))
-                          isClickable = true
+                      val win = createManagedFloatingWindow(
+                          titleText = tr("פנקס רשימות", "Notepad"),
+                          iconRes = R.drawable.ic_ui_notepad,
+                          defaultW = w,
+                          defaultH = h,
+                          onMinimize = { minimizeNotepad() },
+                          onClose = { closeNotepad() }
+                      ) { body ->
+                          val noteEdit = EditText(this).apply {
+                              layoutDirection = dir()
+                              gravity = Gravity.TOP or startGravity()
+                              hint = tr("הקלד כאן הערות...", "Type notes here...")
+                              setHintTextColor(Color.parseColor("#64748B"))
+                              setTextColor(Color.WHITE)
+                              textSize = 13f
+                              setBackgroundColor(Color.parseColor("#12151C"))
+                              setPadding(dp(10), dp(8), dp(10), dp(8))
+                              layoutParams = LinearLayout.LayoutParams(
+                                  ViewGroup.LayoutParams.MATCH_PARENT,
+                                  0,
+                                  1f
+                              )
+                          }
+                          body.addView(noteEdit)
                       }
 
-                      val header = LinearLayout(this).apply {
-                          layoutDirection = layoutDir
-                          orientation = LinearLayout.HORIZONTAL
-                          gravity = Gravity.CENTER_VERTICAL
-                          setBackgroundColor(Color.parseColor("#20242F"))
-                          setPadding(dp(10), dp(6), dp(8), dp(6))
-                      }
-                      header.addView(ImageView(this).apply {
-                          setImageResource(R.drawable.ic_ui_notepad)
-                          layoutParams = LinearLayout.LayoutParams(dp(18), dp(18)).apply { marginEnd = dp(6) }
-                      })
-
-                      val title = TextView(this).apply {
-                          text = tr("פנקס רשימות", "Notepad")
-                          setTextColor(Color.WHITE)
-                          textSize = 12f
-                          typeface = Typeface.DEFAULT_BOLD
-                          gravity = startGravity()
-                          layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-                      }
-
-                      val minBtn = TextView(this).apply {
-                          text = "—"
-                          setTextColor(Color.WHITE)
-                          textSize = 12f
-                          setPadding(dp(10), dp(2), dp(10), dp(2))
-                          setOnClickListener { minimizeNotepad() }
-                      }
-
-                      val closeBtn = TextView(this).apply {
-                          text = "✕"
-                          setTextColor(Color.parseColor("#FCA5A5"))
-                          textSize = 12f
-                          setPadding(dp(8), dp(2), dp(8), dp(2))
-                          setOnClickListener { closeNotepad() }
-                      }
-
-                      header.addView(title)
-                      header.addView(minBtn)
-                      header.addView(closeBtn)
-                      attachDragToWindow(header, win)
-                      win.addView(header)
-
-                      val noteEdit = EditText(this).apply {
-                          layoutDirection = layoutDir
-                          gravity = Gravity.TOP or startGravity()
-                          hint = tr("הקלד כאן הערות...", "Type notes here...")
-                          setHintTextColor(Color.parseColor("#64748B"))
-                          setTextColor(Color.WHITE)
-                          textSize = 13f
-                          setBackgroundColor(Color.parseColor("#12151C"))
-                          setPadding(dp(10), dp(8), dp(10), dp(8))
-                          layoutParams = LinearLayout.LayoutParams(
-                              ViewGroup.LayoutParams.MATCH_PARENT,
-                              0,
-                              1f
-                          )
-                      }
-                      win.addView(noteEdit)
-
-                      val params = RelativeLayout.LayoutParams(w, h).apply {
-                          addRule(RelativeLayout.CENTER_IN_PARENT)
-                      }
-                      rootLayout.addView(win, params)
                       notepadWindow = win
                       notepadMinimized = false
                       registerTask(
@@ -3728,6 +4287,7 @@ jobs:
                   try {
                       val intent = packageManager.getLaunchIntentForPackage(app.packageName) ?: return
                       startFloatingIntent(intent)
+                      showExternalOverlayBar(app.packageName, app.label)
 
                       registerTask(
                           TaskWindowItem(
@@ -3738,16 +4298,20 @@ jobs:
                               onToggle = {
                                   val current = openTasks[app.packageName]
                                   if (current != null && !current.isMinimized) {
-                                      minimizeExternalAppWithoutBubble(app.packageName)
+                                      minimizeExternalAppToTaskbar(app.packageName)
                                   } else {
                                       updateTaskMinimized(app.packageName, false)
                                       val relaunch = packageManager.getLaunchIntentForPackage(app.packageName)
                                       if (relaunch != null) {
                                           startFloatingIntent(relaunch)
+                                          showExternalOverlayBar(app.packageName, app.label)
                                       }
                                   }
                               },
-                              onClose = { removeTask(app.packageName) }
+                              onClose = {
+                                  removeTask(app.packageName)
+                                  if (activeExternalPkg == app.packageName) hideExternalOverlayBar()
+                              }
                           )
                       )
                   } catch (e: Throwable) {
@@ -3828,31 +4392,6 @@ jobs:
                       })
 
                       taskbarWindowsBar.addView(chip)
-                  }
-              }
-
-              @SuppressLint("ClickableViewAccessibility")
-              private fun attachDragToWindow(dragHandle: View, targetWindow: View) {
-                  var dX = 0f
-                  var dY = 0f
-                  dragHandle.setOnTouchListener { _, event ->
-                      val parent = targetWindow.parent as? View ?: return@setOnTouchListener false
-                      when (event.action) {
-                          MotionEvent.ACTION_DOWN -> {
-                              targetWindow.bringToFront()
-                              dX = targetWindow.x - event.rawX
-                              dY = targetWindow.y - event.rawY
-                              true
-                          }
-                          MotionEvent.ACTION_MOVE -> {
-                              val maxX = (parent.width - targetWindow.width).coerceAtLeast(0).toFloat()
-                              val maxY = (parent.height - targetWindow.height - dp(48)).coerceAtLeast(0).toFloat()
-                              targetWindow.x = (event.rawX + dX).coerceIn(0f, maxX)
-                              targetWindow.y = (event.rawY + dY).coerceIn(0f, maxY)
-                              true
-                          }
-                          else -> false
-                      }
                   }
               }
 
