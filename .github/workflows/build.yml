@@ -59,8 +59,8 @@ jobs:
                   applicationId = "com.example.windesktop"
                   minSdk = 26
                   targetSdk = 34
-                  versionCode = 25
-                  versionName = "6.7"
+                  versionCode = 26
+                  versionName = "6.8"
               }
               compileOptions {
                   sourceCompatibility = JavaVersion.VERSION_17
@@ -343,7 +343,7 @@ jobs:
 
               override fun onCreate(savedInstanceState: Bundle?) {
                   super.onCreate(savedInstanceState)
-                  prefs = getSharedPreferences("windesktop_v67_prefs", Context.MODE_PRIVATE)
+                  prefs = getSharedPreferences("windesktop_v68_prefs", Context.MODE_PRIVATE)
                   window.decorView.layoutDirection = dir()
                   loadInstalledApps()
                   initDefaultDesktopStateIfNeeded()
@@ -358,23 +358,9 @@ jobs:
                   checkAndLaunchFloatingSetupWizard(forceShow = false)
               }
 
-              private fun isSystemFreeformEnabled(): Boolean {
-                  return try {
-                      Settings.Global.getInt(contentResolver, "enable_freeform_support", 0) == 1
-                  } catch (_: Throwable) { false }
-              }
-
-              private fun isSystemResizableEnabled(): Boolean {
-                  return try {
-                      Settings.Global.getInt(contentResolver, "force_resizable_activities", 0) == 1
-                  } catch (_: Throwable) { false }
-              }
-
-              private fun isDevOptionsEnabled(): Boolean {
-                  return try {
-                      Settings.Global.getInt(contentResolver, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0) == 1
-                  } catch (_: Throwable) { false }
-              }
+              private fun isSystemFreeformEnabled(): Boolean = try { Settings.Global.getInt(contentResolver, "enable_freeform_support", 0) == 1 } catch (_: Throwable) { false }
+              private fun isSystemResizableEnabled(): Boolean = try { Settings.Global.getInt(contentResolver, "force_resizable_activities", 0) == 1 } catch (_: Throwable) { false }
+              private fun isDevOptionsEnabled(): Boolean = try { Settings.Global.getInt(contentResolver, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0) == 1 } catch (_: Throwable) { false }
 
               private fun openDeveloperOptionsDirect() {
                   try {
@@ -400,72 +386,44 @@ jobs:
 
                   setupWizardDialog?.dismiss()
                   val layoutDir = dir()
-                  val box = LinearLayout(this).apply {
-                      layoutDirection = layoutDir
-                      orientation = LinearLayout.VERTICAL
-                      setPadding(dp(18), dp(14), dp(18), dp(10))
-                  }
+                  val box = LinearLayout(this).apply { layoutDirection = layoutDir; orientation = LinearLayout.VERTICAL; setPadding(dp(18), dp(14), dp(18), dp(10)) }
 
                   box.addView(TextView(this).apply {
                       text = tr("כדי להפעיל חלונות צפים הניתנים להזזה ושינוי גודל במכשיר שאינו סמסונג, הגדר כעת את 2 האפשרויות הבאות:", "To enable movable & resizable floating windows on non-Samsung devices, configure these 2 options now:")
-                      textSize = 13f
-                      gravity = startGravity()
-                      setPadding(0, 0, 0, dp(12))
+                      textSize = 13f; gravity = startGravity(); setPadding(0, 0, 0, dp(12))
                   })
 
-                  // Step 1 Card: Overlay Permission
                   val step1Card = LinearLayout(this).apply {
-                      layoutDirection = layoutDir
-                      orientation = LinearLayout.VERTICAL
-                      setPadding(dp(12), dp(10), dp(12), dp(10))
+                      layoutDirection = layoutDir; orientation = LinearLayout.VERTICAL; setPadding(dp(12), dp(10), dp(12), dp(10))
                       background = createGlassPill(if (overlayOk) Color.parseColor("#14532D") else Color.parseColor("#1E293B"), 12, Color.parseColor("#38BDF8"))
                       layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(10) }
                   }
                   step1Card.addView(TextView(this).apply {
                       text = if (overlayOk) tr("✅ 1. הרשאת 'הצגה מעל אפליקציות' פעילה", "✅ 1. 'Display over other apps' is Active")
                              else tr("1️⃣ הרשאת 'הצגה מעל אפליקציות אחרות'", "1️⃣ 'Display over other apps' Permission")
-                      setTextColor(Color.WHITE)
-                      textSize = 13f
-                      typeface = Typeface.DEFAULT_BOLD
-                      gravity = startGravity()
-                  })
-                  step1Card.addView(TextView(this).apply {
-                      text = tr("מציג את סרגל הכותרת, הגרירה, המזעור וידית שינוי הגודל מעל החלון.", "Shows the draggable title bar, Minimize/Close buttons, and resize corner.")
-                      setTextColor(Color.parseColor("#CBD5E1"))
-                      textSize = 11f
-                      gravity = startGravity()
-                      setPadding(0, dp(3), 0, dp(8))
+                      setTextColor(Color.WHITE); textSize = 13f; typeface = Typeface.DEFAULT_BOLD; gravity = startGravity()
                   })
                   step1Card.addView(Button(this).apply {
-                      text = if (overlayOk) tr("✔ מאושר (פתח שוב לבדיקה)", "✔ Granted (Open Again)") else tr("פתח ישירות בהגדרות ➔", "Open Directly in Settings ➔")
+                      text = if (overlayOk) tr("✔ מאושר", "✔ Granted") else tr("פתח ישירות בהגדרות ➔", "Open Directly in Settings ➔")
                       setOnClickListener { requestOverlayPermission() }
                   })
                   box.addView(step1Card)
 
-                  // Step 2 Card: Developer Options Freeform
                   val step2Card = LinearLayout(this).apply {
-                      layoutDirection = layoutDir
-                      orientation = LinearLayout.VERTICAL
-                      setPadding(dp(12), dp(10), dp(12), dp(10))
+                      layoutDirection = layoutDir; orientation = LinearLayout.VERTICAL; setPadding(dp(12), dp(10), dp(12), dp(10))
                       background = createGlassPill(if (freeformOk) Color.parseColor("#14532D") else Color.parseColor("#1E293B"), 12, Color.parseColor("#38BDF8"))
                   }
                   step2Card.addView(TextView(this).apply {
-                      text = if (freeformOk) tr("✅ 2. חלונות חופשיים (Freeform) פעילים במערכת", "✅ 2. Freeform Windows Active in System")
+                      text = if (freeformOk) tr("✅ 2. חלונות חופשיים (Freeform) פעילים", "✅ 2. Freeform Windows Active")
                              else tr("2️⃣ הפעלת חלונות צפים באפשרויות מפתחים", "2️⃣ Enable Freeform in Developer Options")
-                      setTextColor(Color.WHITE)
-                      textSize = 13f
-                      typeface = Typeface.DEFAULT_BOLD
-                      gravity = startGravity()
+                      setTextColor(Color.WHITE); textSize = 13f; typeface = Typeface.DEFAULT_BOLD; gravity = startGravity()
                   })
                   step2Card.addView(TextView(this).apply {
-                      text = tr("במסך שייפתח, גלול למטה והפעל 2 מתגים:\n• Enable freeform windows (חלונות צורה חופשית)\n• Force activities to be resizable (אילוץ שינוי גודל)", "In the screen that opens, scroll down and turn ON:\n• Enable freeform windows\n• Force activities to be resizable")
-                      setTextColor(Color.parseColor("#CBD5E1"))
-                      textSize = 11f
-                      gravity = startGravity()
-                      setPadding(0, dp(3), 0, dp(8))
+                      text = tr("הפעל: Enable freeform windows + Force activities to be resizable", "Turn ON: Enable freeform windows + Force activities to be resizable")
+                      setTextColor(Color.parseColor("#CBD5E1")); textSize = 11f; gravity = startGravity(); setPadding(0, dp(3), 0, dp(8))
                   })
                   step2Card.addView(Button(this).apply {
-                      text = if (freeformOk) tr("✔ מוגדר (פתח אפשרויות מפתחים)", "✔ Configured (Open Dev Options)") else tr("פתח ישירות באפשרויות מפתחים ➔", "Open Developer Options Directly ➔")
+                      text = if (freeformOk) tr("✔ מוגדר", "✔ Configured") else tr("פתח ישירות באפשרויות מפתחים ➔", "Open Developer Options Directly ➔")
                       setOnClickListener { openDeveloperOptionsDirect() }
                   })
                   box.addView(step2Card)
@@ -513,17 +471,24 @@ jobs:
               private fun isNonSamsungCustomFrameEnabled(): Boolean = prefs.getBoolean("non_samsung_custom_frame", !isSamsungDevice())
               private fun isFreeformModeEnabled(): Boolean = prefs.getBoolean("launch_mode_freeform", true)
 
+              private fun getStatusBarHeight(): Int {
+                  val resId = resources.getIdentifier("status_bar_height", "dimen", "android")
+                  return if (resId > 0) resources.getDimensionPixelSize(resId) else dp(24)
+              }
+
               private fun computeNextFreeformBounds(): Rect {
                   val dm = resources.displayMetrics
                   val screenW = dm.widthPixels
                   val screenH = dm.heightPixels
-                  val headerH = dp(38)
-                  val winW = (screenW * 0.84f).toInt().coerceAtLeast(dp(260))
-                  val winH = (screenH * 0.66f).toInt().coerceAtLeast(dp(280))
-                  val shift = (freeformLaunchOffset % 4) * dp(12)
+                  val statusH = getStatusBarHeight()
+                  val headerH = dp(34)
+                  val footerH = dp(22)
+                  val winW = (screenW * 0.78f).toInt().coerceAtLeast(dp(200))
+                  val winH = (screenH * 0.56f).toInt().coerceAtLeast(dp(220))
+                  val shift = (freeformLaunchOffset % 3) * dp(10)
                   freeformLaunchOffset++
-                  val left = ((screenW - winW) / 2 + shift).coerceIn(dp(8), (screenW - winW - dp(8)).coerceAtLeast(dp(8)))
-                  val top = (headerH + dp(24) + shift).coerceIn(headerH + dp(12), (screenH - winH - dp(54)).coerceAtLeast(headerH + dp(12)))
+                  val left = ((screenW - winW) / 2 + shift).coerceIn(dp(6), (screenW - winW - dp(6)).coerceAtLeast(dp(6)))
+                  val top = (statusH + headerH + dp(10) + shift).coerceIn(statusH + headerH + dp(4), (screenH - winH - footerH - dp(24)).coerceAtLeast(statusH + headerH + dp(4)))
                   return Rect(left, top, left + winW, top + winH)
               }
 
@@ -539,11 +504,11 @@ jobs:
                   } catch (_: Throwable) { null }
               }
 
-              private fun relaunchExternalWithBounds(pkg: String, bounds: Rect) {
+              private fun relaunchExternalWithBounds(pkg: String, appRect: Rect) {
                   try {
                       val intent = packageManager.getLaunchIntentForPackage(pkg) ?: return
-                      intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
-                      val bundle = buildFreeformActivityOptions(bounds)
+                      intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                      val bundle = buildFreeformActivityOptions(appRect)
                       if (bundle != null) startActivity(intent, bundle)
                   } catch (_: Throwable) {}
               }
@@ -585,7 +550,7 @@ jobs:
               }
 
               @SuppressLint("ClickableViewAccessibility")
-              private fun showExternalOverlayFrame(pkg: String, appLabel: String, initialBounds: Rect) {
+              private fun showExternalOverlayFrame(pkg: String, appLabel: String, appBounds: Rect) {
                   if (!isNonSamsungCustomFrameEnabled()) return
                   if (!Settings.canDrawOverlays(this)) {
                       checkAndLaunchFloatingSetupWizard(forceShow = true)
@@ -598,50 +563,52 @@ jobs:
                       val wm = getSystemService(Context.WINDOW_SERVICE) as WindowManager
                       val overlayType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY else @Suppress("DEPRECATION") WindowManager.LayoutParams.TYPE_PHONE
                       val dm = resources.displayMetrics
-                      val headerH = dp(38)
-                      val footerH = dp(24)
+                      val statusH = getStatusBarHeight()
+                      val headerH = dp(34)
+                      val footerH = dp(22)
 
-                      var winX = initialBounds.left
-                      var winY = (initialBounds.top - headerH).coerceAtLeast(dp(12))
-                      var winW = initialBounds.width()
-                      var winH = initialBounds.height()
+                      // Exact alignment to the app window's screen coordinates
+                      var winX = appBounds.left
+                      var appTopY = appBounds.top
+                      var winW = appBounds.width()
+                      var winH = appBounds.height()
                       var isMax = false
-                      var savedRect = Rect(winX, winY, winX + winW, winY + winH)
+                      var savedAppRect = Rect(appBounds)
 
                       val topBar = LinearLayout(this).apply {
                           layoutDirection = dir()
                           orientation = LinearLayout.HORIZONTAL
                           gravity = Gravity.CENTER_VERTICAL
-                          setPadding(dp(10), dp(2), dp(8), dp(2))
+                          setPadding(dp(8), dp(1), dp(6), dp(1))
                           background = GradientDrawable().apply {
-                              setColor(Color.parseColor("#FA1E2430"))
-                              cornerRadii = floatArrayOf(dp(12).toFloat(), dp(12).toFloat(), dp(12).toFloat(), dp(12).toFloat(), 0f, 0f, 0f, 0f)
-                              setStroke(dp(1), Color.parseColor("#60CDFF"))
+                              setColor(Color.parseColor("#FF18202C"))
+                              cornerRadii = floatArrayOf(dp(10).toFloat(), dp(10).toFloat(), dp(10).toFloat(), dp(10).toFloat(), 0f, 0f, 0f, 0f)
+                              setStroke(dp(1), Color.parseColor("#38BDF8"))
                           }
                       }
-                      topBar.addView(TextView(this).apply { text = "⋮⋮"; setTextColor(Color.parseColor("#60CDFF")); textSize = 15f; setPadding(dp(2), 0, dp(6), 0) })
+                      topBar.addView(TextView(this).apply { text = "⋮⋮"; setTextColor(Color.parseColor("#38BDF8")); textSize = 14f; setPadding(dp(2), 0, dp(5), 0) })
                       topBar.addView(TextView(this).apply {
-                          text = appLabel; setTextColor(Color.WHITE); textSize = 12f; typeface = Typeface.DEFAULT_BOLD
+                          text = appLabel; setTextColor(Color.WHITE); textSize = 11.5f; typeface = Typeface.DEFAULT_BOLD
                           gravity = startGravity(); maxLines = 1; ellipsize = TextUtils.TruncateAt.END
                           layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
                       })
                       topBar.addView(TextView(this).apply {
-                          text = "—"; setTextColor(Color.WHITE); textSize = 13f; typeface = Typeface.DEFAULT_BOLD
-                          setPadding(dp(10), dp(2), dp(10), dp(2)); background = createGlassPill(Color.parseColor("#2A3244"), 6)
-                          layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(5) }
+                          text = "—"; setTextColor(Color.WHITE); textSize = 12f; typeface = Typeface.DEFAULT_BOLD
+                          setPadding(dp(8), dp(1), dp(8), dp(1)); background = createGlassPill(Color.parseColor("#2A3244"), 5)
+                          layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(4) }
                           setOnClickListener { minimizeExternalAppToTaskbar(pkg) }
                       })
 
                       val maxBtn = TextView(this).apply {
-                          text = "▢"; setTextColor(Color.parseColor("#60CDFF")); textSize = 13f; typeface = Typeface.DEFAULT_BOLD
-                          setPadding(dp(10), dp(2), dp(10), dp(2)); background = createGlassPill(Color.parseColor("#2A3244"), 6)
-                          layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(5) }
+                          text = "▢"; setTextColor(Color.parseColor("#38BDF8")); textSize = 12f; typeface = Typeface.DEFAULT_BOLD
+                          setPadding(dp(8), dp(1), dp(8), dp(1)); background = createGlassPill(Color.parseColor("#2A3244"), 5)
+                          layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(4) }
                       }
                       topBar.addView(maxBtn)
 
                       topBar.addView(TextView(this).apply {
-                          text = "✕"; setTextColor(Color.parseColor("#FCA5A5")); textSize = 13f; typeface = Typeface.DEFAULT_BOLD
-                          setPadding(dp(10), dp(2), dp(10), dp(2)); background = createGlassPill(Color.parseColor("#451A1A"), 6)
+                          text = "✕"; setTextColor(Color.parseColor("#FCA5A5")); textSize = 12f; typeface = Typeface.DEFAULT_BOLD
+                          setPadding(dp(8), dp(1), dp(8), dp(1)); background = createGlassPill(Color.parseColor("#451A1A"), 5)
                           setOnClickListener {
                               removeTask(pkg); hideExternalOverlayBar()
                               startActivity(Intent(this@MainActivity, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
@@ -652,37 +619,43 @@ jobs:
                           layoutDirection = dir()
                           orientation = LinearLayout.HORIZONTAL
                           gravity = Gravity.CENTER_VERTICAL
-                          setPadding(dp(8), 0, dp(8), 0)
+                          setPadding(dp(8), 0, dp(6), 0)
                           background = GradientDrawable().apply {
-                              setColor(Color.parseColor("#FA161B26"))
+                              setColor(Color.parseColor("#FF141A24"))
                               cornerRadii = floatArrayOf(0f, 0f, 0f, 0f, dp(10).toFloat(), dp(10).toFloat(), dp(10).toFloat(), dp(10).toFloat())
-                              setStroke(dp(1), Color.parseColor("#60CDFF"))
+                              setStroke(dp(1), Color.parseColor("#38BDF8"))
                           }
                       }
                       bottomBar.addView(TextView(this).apply {
-                          text = tr("גרור כותרת להזזה • פינה לשינוי גודל", "Drag bar to move • Corner to resize")
-                          setTextColor(Color.parseColor("#94A3B8")); textSize = 9.5f; gravity = startGravity()
+                          text = tr("הזז • שנה גודל", "Move • Resize")
+                          setTextColor(Color.parseColor("#94A3B8")); textSize = 9f; gravity = startGravity()
                           layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
                       })
                       val resizeGrip = TextView(this).apply {
                           text = if (isEnglish()) "◢" else "◣"
-                          setTextColor(Color.parseColor("#60CDFF")); textSize = 15f; setPadding(dp(10), 0, dp(4), 0)
+                          setTextColor(Color.parseColor("#38BDF8")); textSize = 14f; setPadding(dp(8), 0, dp(4), 0)
                       }
                       bottomBar.addView(resizeGrip)
 
                       val topParams = WindowManager.LayoutParams(winW, headerH, overlayType, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN, PixelFormat.TRANSLUCENT).apply {
-                          gravity = Gravity.TOP or Gravity.LEFT; x = winX; y = winY
+                          gravity = Gravity.TOP or Gravity.LEFT
+                          x = winX
+                          y = (appTopY - headerH).coerceAtLeast(statusH)
                       }
                       val bottomParams = WindowManager.LayoutParams(winW, footerH, overlayType, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN, PixelFormat.TRANSLUCENT).apply {
-                          gravity = Gravity.TOP or Gravity.LEFT; x = winX; y = winY + headerH + winH
+                          gravity = Gravity.TOP or Gravity.LEFT
+                          x = winX
+                          y = (appTopY + winH).coerceAtMost(dm.heightPixels - footerH - dp(2))
                       }
 
                       fun syncPositions(applyToActivity: Boolean) {
-                          topParams.x = winX; topParams.y = winY; topParams.width = winW
-                          bottomParams.x = winX; bottomParams.y = (winY + headerH + winH).coerceAtMost(dm.heightPixels - footerH - dp(4)); bottomParams.width = winW
+                          val barTop = (appTopY - headerH).coerceAtLeast(statusH)
+                          appTopY = barTop + headerH
+                          topParams.x = winX; topParams.y = barTop; topParams.width = winW
+                          bottomParams.x = winX; bottomParams.y = (appTopY + winH).coerceAtMost(dm.heightPixels - footerH - dp(2)); bottomParams.width = winW
                           try { wm.updateViewLayout(topBar, topParams); wm.updateViewLayout(bottomBar, bottomParams) } catch (_: Throwable) {}
                           if (applyToActivity) {
-                              val appRect = Rect(winX, winY + headerH, winX + winW, winY + headerH + winH)
+                              val appRect = Rect(winX, appTopY, winX + winW, appTopY + winH)
                               currentFreeformBounds = appRect
                               relaunchExternalWithBounds(pkg, appRect)
                           }
@@ -690,24 +663,25 @@ jobs:
 
                       maxBtn.setOnClickListener {
                           if (!isMax) {
-                              savedRect = Rect(winX, winY, winX + winW, winY + winH)
-                              isMax = true; winX = 0; winY = dp(10); winW = dm.widthPixels; winH = (dm.heightPixels - headerH - footerH - dp(20)).coerceAtLeast(dp(240))
+                              savedAppRect = Rect(winX, appTopY, winX + winW, appTopY + winH)
+                              isMax = true; winX = 0; appTopY = statusH + headerH; winW = dm.widthPixels
+                              winH = (dm.heightPixels - appTopY - footerH - dp(4)).coerceAtLeast(dp(180))
                               maxBtn.text = "❐"
                           } else {
-                              isMax = false; winX = savedRect.left; winY = savedRect.top; winW = savedRect.width(); winH = savedRect.height()
+                              isMax = false; winX = savedAppRect.left; appTopY = savedAppRect.top; winW = savedAppRect.width(); winH = savedAppRect.height()
                               maxBtn.text = "▢"
                           }
                           syncPositions(true)
                       }
 
-                      var dragStartX = 0; var dragStartY = 0; var touchStartX = 0f; var touchStartY = 0f
+                      var dragStartX = 0; var dragStartTopY = 0; var touchStartX = 0f; var touchStartY = 0f
                       topBar.setOnTouchListener { _, ev ->
                           if (isMax) return@setOnTouchListener false
                           when (ev.action) {
-                              MotionEvent.ACTION_DOWN -> { dragStartX = winX; dragStartY = winY; touchStartX = ev.rawX; touchStartY = ev.rawY; true }
+                              MotionEvent.ACTION_DOWN -> { dragStartX = winX; dragStartTopY = appTopY; touchStartX = ev.rawX; touchStartY = ev.rawY; true }
                               MotionEvent.ACTION_MOVE -> {
                                   winX = (dragStartX + (ev.rawX - touchStartX).toInt()).coerceIn(0, (dm.widthPixels - winW).coerceAtLeast(0))
-                                  winY = (dragStartY + (ev.rawY - touchStartY).toInt()).coerceIn(dp(8), (dm.heightPixels - headerH - footerH - dp(80)).coerceAtLeast(dp(8)))
+                                  appTopY = (dragStartTopY + (ev.rawY - touchStartY).toInt()).coerceIn(statusH + headerH, (dm.heightPixels - winH - footerH - dp(4)).coerceAtLeast(statusH + headerH))
                                   syncPositions(false); true
                               }
                               MotionEvent.ACTION_UP -> { syncPositions(true); true }
@@ -724,14 +698,14 @@ jobs:
                               }
                               MotionEvent.ACTION_MOVE -> {
                                   val dx = (ev.rawX - rTouchX).toInt(); val dy = (ev.rawY - rTouchY).toInt()
-                                  val minW = dp(200); val minH = dp(180)
+                                  val minW = dp(160); val minH = dp(150)
                                   if (isEnglish()) {
                                       winW = (resStartW + dx).coerceIn(minW, dm.widthPixels - winX)
                                   } else {
                                       winW = (resStartW - dx).coerceIn(minW, resStartX + resStartW)
                                       winX = (resStartX + (resStartW - winW)).coerceAtLeast(0)
                                   }
-                                  winH = (resStartH + dy).coerceIn(minH, dm.heightPixels - winY - headerH - footerH - dp(8))
+                                  winH = (resStartH + dy).coerceIn(minH, dm.heightPixels - appTopY - footerH - dp(4))
                                   syncPositions(false); true
                               }
                               MotionEvent.ACTION_UP -> { syncPositions(true); true }
@@ -867,14 +841,14 @@ jobs:
               } catch (_: Throwable) { "" }
 
               private fun initDefaultDesktopStateIfNeeded() {
-                  if (prefs.getBoolean("v67_initialized", false)) return
+                  if (prefs.getBoolean("v68_initialized", false)) return
                   prefs.edit()
                       .putStringSet("desktop_apps", allApps.take(5).map { it.packageName }.toSet())
                       .putString("active_widgets_json", """["clock","calendar"]""")
                       .putString("ui_lang", "en")
                       .putBoolean("non_samsung_custom_frame", !isSamsungDevice())
                       .putBoolean("launch_mode_freeform", true)
-                      .putBoolean("v67_initialized", true).apply()
+                      .putBoolean("v68_initialized", true).apply()
               }
 
               private fun getActiveWidgets(): MutableList<String> {
