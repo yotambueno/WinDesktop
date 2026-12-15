@@ -59,8 +59,8 @@ jobs:
                   applicationId = "com.example.windesktop"
                   minSdk = 26
                   targetSdk = 34
-                  versionCode = 24
-                  versionName = "6.6"
+                  versionCode = 25
+                  versionName = "6.7"
               }
               compileOptions {
                   sourceCompatibility = JavaVersion.VERSION_17
@@ -293,6 +293,7 @@ jobs:
               private var settingsMinimized = false
               private var folderWindow: LinearLayout? = null
               private var activeFolderId: String? = null
+              private var setupWizardDialog: AlertDialog? = null
 
               private val overlayViews = mutableListOf<View>()
               private var activeExternalPkg: String? = null
@@ -342,7 +343,7 @@ jobs:
 
               override fun onCreate(savedInstanceState: Bundle?) {
                   super.onCreate(savedInstanceState)
-                  prefs = getSharedPreferences("windesktop_v66_prefs", Context.MODE_PRIVATE)
+                  prefs = getSharedPreferences("windesktop_v67_prefs", Context.MODE_PRIVATE)
                   window.decorView.layoutDirection = dir()
                   loadInstalledApps()
                   initDefaultDesktopStateIfNeeded()
@@ -354,18 +355,129 @@ jobs:
                       if (sticky != null) batteryReceiver.onReceive(this, sticky)
                   } catch (_: Throwable) {}
                   uiHandler.post(statusRunnable)
-                  promptOverlaySetupOnNonSamsungIfNeeded()
+                  checkAndLaunchFloatingSetupWizard(forceShow = false)
               }
 
-              private fun promptOverlaySetupOnNonSamsungIfNeeded() {
-                  if (!isNonSamsungCustomFrameEnabled() || Settings.canDrawOverlays(this)) return
-                  if (prefs.getBoolean("overlay_prompt_shown", false)) return
-                  prefs.edit().putBoolean("overlay_prompt_shown", true).apply()
-                  AlertDialog.Builder(this)
-                      .setTitle(tr("הפעלת מסגרת חלונות צפים", "Enable Floating Window Frame"))
-                      .setMessage(tr("המכשיר אינו סמסונג. כדי להציג מסגרת גרירה, שינוי גודל וכפתורי מזעור/סגירה מעל אפליקציות צפות, יש לאשר הרשאת 'הצגה מעל אפליקציות'.", "To display a draggable, resizable window frame with Minimize/Close buttons over floating apps on non-Samsung devices, grant 'Display over other apps' permission."))
-                      .setPositiveButton(tr("אשר עכשיו", "Grant Now")) { _, _ -> requestOverlayPermission() }
-                      .setNegativeButton(tr("אחר כך", "Later"), null)
+              private fun isSystemFreeformEnabled(): Boolean {
+                  return try {
+                      Settings.Global.getInt(contentResolver, "enable_freeform_support", 0) == 1
+                  } catch (_: Throwable) { false }
+              }
+
+              private fun isSystemResizableEnabled(): Boolean {
+                  return try {
+                      Settings.Global.getInt(contentResolver, "force_resizable_activities", 0) == 1
+                  } catch (_: Throwable) { false }
+              }
+
+              private fun isDevOptionsEnabled(): Boolean {
+                  return try {
+                      Settings.Global.getInt(contentResolver, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0) == 1
+                  } catch (_: Throwable) { false }
+              }
+
+              private fun openDeveloperOptionsDirect() {
+                  try {
+                      if (isDevOptionsEnabled()) {
+                          startActivity(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                      } else {
+                          Toast.makeText(this, tr("הקש 7 פעמים על 'מספר Build' כדי לפתוח אפשרויות מפתחים", "Tap 'Build number' 7 times to unlock Developer Options"), Toast.LENGTH_LONG).show()
+                          startActivity(Intent(Settings.ACTION_DEVICE_INFO_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                      }
+                  } catch (_: Throwable) {
+                      try { startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Throwable) {}
+                  }
+              }
+
+              private fun checkAndLaunchFloatingSetupWizard(forceShow: Boolean) {
+                  if (!isNonSamsungCustomFrameEnabled() && !forceShow) return
+                  val overlayOk = Settings.canDrawOverlays(this)
+                  val freeformOk = isSystemFreeformEnabled() && isSystemResizableEnabled()
+                  if (!forceShow) {
+                      if (overlayOk && freeformOk) return
+                      if (prefs.getBoolean("floating_wizard_dismissed", false)) return
+                  }
+
+                  setupWizardDialog?.dismiss()
+                  val layoutDir = dir()
+                  val box = LinearLayout(this).apply {
+                      layoutDirection = layoutDir
+                      orientation = LinearLayout.VERTICAL
+                      setPadding(dp(18), dp(14), dp(18), dp(10))
+                  }
+
+                  box.addView(TextView(this).apply {
+                      text = tr("כדי להפעיל חלונות צפים הניתנים להזזה ושינוי גודל במכשיר שאינו סמסונג, הגדר כעת את 2 האפשרויות הבאות:", "To enable movable & resizable floating windows on non-Samsung devices, configure these 2 options now:")
+                      textSize = 13f
+                      gravity = startGravity()
+                      setPadding(0, 0, 0, dp(12))
+                  })
+
+                  // Step 1 Card: Overlay Permission
+                  val step1Card = LinearLayout(this).apply {
+                      layoutDirection = layoutDir
+                      orientation = LinearLayout.VERTICAL
+                      setPadding(dp(12), dp(10), dp(12), dp(10))
+                      background = createGlassPill(if (overlayOk) Color.parseColor("#14532D") else Color.parseColor("#1E293B"), 12, Color.parseColor("#38BDF8"))
+                      layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(10) }
+                  }
+                  step1Card.addView(TextView(this).apply {
+                      text = if (overlayOk) tr("✅ 1. הרשאת 'הצגה מעל אפליקציות' פעילה", "✅ 1. 'Display over other apps' is Active")
+                             else tr("1️⃣ הרשאת 'הצגה מעל אפליקציות אחרות'", "1️⃣ 'Display over other apps' Permission")
+                      setTextColor(Color.WHITE)
+                      textSize = 13f
+                      typeface = Typeface.DEFAULT_BOLD
+                      gravity = startGravity()
+                  })
+                  step1Card.addView(TextView(this).apply {
+                      text = tr("מציג את סרגל הכותרת, הגרירה, המזעור וידית שינוי הגודל מעל החלון.", "Shows the draggable title bar, Minimize/Close buttons, and resize corner.")
+                      setTextColor(Color.parseColor("#CBD5E1"))
+                      textSize = 11f
+                      gravity = startGravity()
+                      setPadding(0, dp(3), 0, dp(8))
+                  })
+                  step1Card.addView(Button(this).apply {
+                      text = if (overlayOk) tr("✔ מאושר (פתח שוב לבדיקה)", "✔ Granted (Open Again)") else tr("פתח ישירות בהגדרות ➔", "Open Directly in Settings ➔")
+                      setOnClickListener { requestOverlayPermission() }
+                  })
+                  box.addView(step1Card)
+
+                  // Step 2 Card: Developer Options Freeform
+                  val step2Card = LinearLayout(this).apply {
+                      layoutDirection = layoutDir
+                      orientation = LinearLayout.VERTICAL
+                      setPadding(dp(12), dp(10), dp(12), dp(10))
+                      background = createGlassPill(if (freeformOk) Color.parseColor("#14532D") else Color.parseColor("#1E293B"), 12, Color.parseColor("#38BDF8"))
+                  }
+                  step2Card.addView(TextView(this).apply {
+                      text = if (freeformOk) tr("✅ 2. חלונות חופשיים (Freeform) פעילים במערכת", "✅ 2. Freeform Windows Active in System")
+                             else tr("2️⃣ הפעלת חלונות צפים באפשרויות מפתחים", "2️⃣ Enable Freeform in Developer Options")
+                      setTextColor(Color.WHITE)
+                      textSize = 13f
+                      typeface = Typeface.DEFAULT_BOLD
+                      gravity = startGravity()
+                  })
+                  step2Card.addView(TextView(this).apply {
+                      text = tr("במסך שייפתח, גלול למטה והפעל 2 מתגים:\n• Enable freeform windows (חלונות צורה חופשית)\n• Force activities to be resizable (אילוץ שינוי גודל)", "In the screen that opens, scroll down and turn ON:\n• Enable freeform windows\n• Force activities to be resizable")
+                      setTextColor(Color.parseColor("#CBD5E1"))
+                      textSize = 11f
+                      gravity = startGravity()
+                      setPadding(0, dp(3), 0, dp(8))
+                  })
+                  step2Card.addView(Button(this).apply {
+                      text = if (freeformOk) tr("✔ מוגדר (פתח אפשרויות מפתחים)", "✔ Configured (Open Dev Options)") else tr("פתח ישירות באפשרויות מפתחים ➔", "Open Developer Options Directly ➔")
+                      setOnClickListener { openDeveloperOptionsDirect() }
+                  })
+                  box.addView(step2Card)
+
+                  setupWizardDialog = AlertDialog.Builder(this)
+                      .setTitle(tr("הגדרת חלונות צפים (2 שלבים)", "Floating Windows Setup (2 Steps)"))
+                      .setView(box)
+                      .setPositiveButton(tr("סיום", "Done")) { d, _ -> d.dismiss() }
+                      .setNeutralButton(tr("אל תציג שוב", "Don't show again")) { d, _ ->
+                          prefs.edit().putBoolean("floating_wizard_dismissed", true).apply()
+                          d.dismiss()
+                      }
                       .show()
               }
 
@@ -384,6 +496,10 @@ jobs:
                   markAllExternalTasksMinimized()
                   updateTrayIndicators()
                   refreshQuickControlsUi()
+                  if (setupWizardDialog?.isShowing == true) {
+                      setupWizardDialog?.dismiss()
+                      checkAndLaunchFloatingSetupWizard(forceShow = true)
+                  }
               }
 
               override fun onDestroy() {
@@ -472,7 +588,7 @@ jobs:
               private fun showExternalOverlayFrame(pkg: String, appLabel: String, initialBounds: Rect) {
                   if (!isNonSamsungCustomFrameEnabled()) return
                   if (!Settings.canDrawOverlays(this)) {
-                      Toast.makeText(this, tr("הפעל הרשאת הצגה מעל אפליקציות בהגדרות להצגת מסגרת חלון", "Grant Overlay permission in Settings for window frame"), Toast.LENGTH_SHORT).show()
+                      checkAndLaunchFloatingSetupWizard(forceShow = true)
                       return
                   }
                   hideExternalOverlayBar()
@@ -751,14 +867,14 @@ jobs:
               } catch (_: Throwable) { "" }
 
               private fun initDefaultDesktopStateIfNeeded() {
-                  if (prefs.getBoolean("v66_initialized", false)) return
+                  if (prefs.getBoolean("v67_initialized", false)) return
                   prefs.edit()
                       .putStringSet("desktop_apps", allApps.take(5).map { it.packageName }.toSet())
                       .putString("active_widgets_json", """["clock","calendar"]""")
                       .putString("ui_lang", "en")
                       .putBoolean("non_samsung_custom_frame", !isSamsungDevice())
                       .putBoolean("launch_mode_freeform", true)
-                      .putBoolean("v66_initialized", true).apply()
+                      .putBoolean("v67_initialized", true).apply()
               }
 
               private fun getActiveWidgets(): MutableList<String> {
@@ -1246,23 +1362,28 @@ jobs:
                           content.addView(createSwitchRow(tr("✡️ לוח שנה עברי משולב", "✡️ Hybrid Hebrew Calendar"), isHybridCalendarEnabled()) { prefs.edit().putBoolean("hybrid_hebrew_calendar", it).apply(); renderDesktopWidgets() })
                           content.addView(createSwitchRow(tr("📐 מצב Freeform לחלונות", "📐 Freeform Window Mode"), isFreeformModeEnabled()) { prefs.edit().putBoolean("launch_mode_freeform", it).apply(); updateStartWindowModeChip() })
 
+                          content.addView(TextView(this).apply {
+                              text = tr("🪄 אשף הגדרת 2 השלבים לחלונות צפים", "🪄 2-Step Floating Windows Setup Wizard")
+                              setTextColor(Color.WHITE); textSize = 11.5f; typeface = Typeface.DEFAULT_BOLD
+                              setPadding(dp(10), dp(10), dp(10), dp(10)); background = createGlassPill(Color.parseColor("#0284C7"), 10)
+                              layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(8) }
+                              setOnClickListener { checkAndLaunchFloatingSetupWizard(forceShow = true) }
+                          })
+
                           val overlayGranted = Settings.canDrawOverlays(this)
                           content.addView(TextView(this).apply {
-                              text = if (overlayGranted) tr("✅ הרשאת הצגה מעל אפליקציות פעילה", "✅ Overlay Permission Granted") else tr("🔓 חובה: אשר הצגה מעל אפליקציות למסגרת צפה", "🔓 Required: Grant Overlay Permission")
-                              setTextColor(Color.WHITE); textSize = 11f; typeface = Typeface.DEFAULT_BOLD
+                              text = if (overlayGranted) tr("✅ 1. הרשאת הצגה מעל אפליקציות פעילה", "✅ 1. Overlay Permission Granted") else tr("🔓 1. פתח ישירות: הרשאת הצגה מעל אפליקציות", "🔓 1. Open Direct: Overlay Permission")
+                              setTextColor(Color.WHITE); textSize = 11f
                               setPadding(dp(10), dp(10), dp(10), dp(10)); background = createGlassPill(if (overlayGranted) Color.parseColor("#15803D") else Color.parseColor("#D97706"), 10)
                               layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(8) }
                               setOnClickListener { requestOverlayPermission() }
                           })
 
                           content.addView(TextView(this).apply {
-                              text = tr("🛠️ פתח אפשרויות מפתחים (להפעלת Freeform באנדרואיד)", "🛠️ Open Developer Options (Enable Freeform Windows)")
+                              text = tr("🛠️ 2. פתח ישירות: אפשרויות מפתחים (Freeform)", "🛠️ 2. Open Direct: Developer Options (Freeform)")
                               setTextColor(Color.WHITE); textSize = 11f
-                              setPadding(dp(10), dp(10), dp(10), dp(10)); background = createGlassPill(Color.parseColor("#0284C7"), 10)
-                              setOnClickListener {
-                                  try { startActivity(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-                                  catch (_: Throwable) { startActivity(Intent(Settings.ACTION_DEVICE_INFO_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-                              }
+                              setPadding(dp(10), dp(10), dp(10), dp(10)); background = createGlassPill(Color.parseColor("#2563EB"), 10)
+                              setOnClickListener { openDeveloperOptionsDirect() }
                           })
                           scroll.addView(content); body.addView(scroll)
                       }
