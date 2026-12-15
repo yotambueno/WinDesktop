@@ -14,22 +14,17 @@ jobs:
 
       - name: Generate WinDesktop Project
         run: |
-          python3 - << 'PYEOF'
-          import os, textwrap
+          mkdir -p app/src/main/java/com/example/windesktop
+          mkdir -p app/src/main/res/drawable
+          mkdir -p app/src/main/res/xml
 
-          def write_file(path, content):
-              os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
-              clean = textwrap.dedent(content).lstrip("\n")
-              with open(path, "w", encoding="utf-8") as f:
-                  f.write(clean)
-
-          write_file("gradle.properties", """
+          cat << 'EOF' > gradle.properties
           android.useAndroidX=true
           kotlin.code.style=official
           org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
-          """)
+          EOF
 
-          write_file("settings.gradle.kts", """
+          cat << 'EOF' > settings.gradle.kts
           pluginManagement {
               repositories {
                   google()
@@ -46,16 +41,16 @@ jobs:
           }
           rootProject.name = "WinDesktop"
           include(":app")
-          """)
+          EOF
 
-          write_file("build.gradle.kts", """
+          cat << 'EOF' > build.gradle.kts
           plugins {
               id("com.android.application") version "8.5.2" apply false
               id("org.jetbrains.kotlin.android") version "1.9.24" apply false
           }
-          """)
+          EOF
 
-          write_file("app/build.gradle.kts", """
+          cat << 'EOF' > app/build.gradle.kts
           plugins {
               id("com.android.application")
               id("org.jetbrains.kotlin.android")
@@ -69,8 +64,8 @@ jobs:
                   applicationId = "com.example.windesktop"
                   minSdk = 26
                   targetSdk = 34
-                  versionCode = 19
-                  versionName = "6.1"
+                  versionCode = 20
+                  versionName = "6.2"
               }
 
               buildTypes {
@@ -93,17 +88,17 @@ jobs:
               implementation("androidx.appcompat:appcompat:1.7.0")
               implementation("com.google.android.material:material:1.12.0")
           }
-          """)
+          EOF
 
-          write_file("app/src/main/res/xml/file_paths.xml", """
+          cat << 'EOF' > app/src/main/res/xml/file_paths.xml
           <?xml version="1.0" encoding="utf-8"?>
           <paths>
               <external-path name="external_files" path="." />
               <root-path name="root" path="." />
           </paths>
-          """)
+          EOF
 
-          write_file("app/src/main/res/drawable/ic_win11_logo.xml", """
+          cat << 'EOF' > app/src/main/res/drawable/ic_win11_logo.xml
           <vector xmlns:android="http://schemas.android.com/apk/res/android"
               android:width="24dp"
               android:height="24dp"
@@ -114,9 +109,9 @@ jobs:
               <path android:fillColor="#0EA5E9" android:pathData="M2.5,12.7h8.8v8.8H2.5z"/>
               <path android:fillColor="#0284C7" android:pathData="M12.7,12.7h8.8v8.8h-8.8z"/>
           </vector>
-          """)
+          EOF
 
-          write_file("app/src/main/res/drawable/ic_this_pc.xml", """
+          cat << 'EOF' > app/src/main/res/drawable/ic_this_pc.xml
           <vector xmlns:android="http://schemas.android.com/apk/res/android"
               android:width="48dp"
               android:height="48dp"
@@ -131,9 +126,9 @@ jobs:
               <path android:fillColor="#94A3B8" android:pathData="M14,40H34C35.1,40 36,40.9 36,42H12C12,40.9 12.9,40 14,40Z"/>
               <path android:fillColor="#CBD5E1" android:pathData="M14,40H34V40.8H14V40Z"/>
           </vector>
-          """)
+          EOF
 
-          write_file("app/src/main/res/drawable/ic_ui_explorer.xml", """
+          cat << 'EOF' > app/src/main/res/drawable/ic_ui_explorer.xml
           <vector xmlns:android="http://schemas.android.com/apk/res/android"
               android:width="48dp"
               android:height="48dp"
@@ -146,9 +141,9 @@ jobs:
               <path android:fillColor="#0284C7" android:pathData="M16,25H32V40H16V25Z"/>
               <path android:fillColor="#38BDF8" android:pathData="M16,25H32V31H16V25Z"/>
           </vector>
-          """)
+          EOF
 
-          write_file("app/src/main/res/drawable/ic_ui_notepad.xml", """
+          cat << 'EOF' > app/src/main/res/drawable/ic_ui_notepad.xml
           <vector xmlns:android="http://schemas.android.com/apk/res/android"
               android:width="48dp"
               android:height="48dp"
@@ -160,9 +155,9 @@ jobs:
               <path android:fillColor="#0284C7" android:pathData="M15,3H17.5V8H15V3ZM22.25,3H24.75V8H22.25V3ZM29.5,3H32V8H29.5V3Z"/>
               <path android:fillColor="#38BDF8" android:pathData="M15,19H32V21.5H15V19ZM15,25H32V27.5H15V25ZM15,31H25V33.5H15V31Z"/>
           </vector>
-          """)
+          EOF
 
-          write_file("app/src/main/res/drawable/ic_ui_browser.xml", """
+          cat << 'EOF' > app/src/main/res/drawable/ic_ui_browser.xml
           <vector xmlns:android="http://schemas.android.com/apk/res/android"
               android:width="48dp"
               android:height="48dp"
@@ -173,9 +168,9 @@ jobs:
               <path android:fillColor="#E0F2FE" android:pathData="M12,23H36V25H12V23ZM23,12H25V36H23V12Z"/>
               <path android:fillColor="#BAE6FD" android:pathData="M14,17C19,19 29,19 34,17L33,19C28,21 20,21 15,19L14,17ZM14,31C19,29 29,29 34,31L33,29C28,27 20,27 15,29L14,31Z"/>
           </vector>
-          """)
+          EOF
 
-          write_file("app/src/main/res/drawable/ic_ui_settings.xml", """
+          cat << 'EOF' > app/src/main/res/drawable/ic_ui_settings.xml
           <vector xmlns:android="http://schemas.android.com/apk/res/android"
               android:width="48dp"
               android:height="48dp"
@@ -185,9 +180,9 @@ jobs:
               <path android:fillColor="#93C5FD" android:pathData="M24,14.5C20.13,14.5 17,17.63 17,21.5C17,25.37 20.13,28.5 24,28.5C27.87,28.5 31,25.37 31,21.5C31,17.63 27.87,14.5 24,14.5Z"/>
               <path android:fillColor="#0F172A" android:pathData="M24,18C22.07,18 20.5,19.57 20.5,21.5C20.5,23.43 22.07,25 24,25C25.93,25 27.5,23.43 27.5,21.5C27.5,19.57 25.93,18 24,18Z"/>
           </vector>
-          """)
+          EOF
 
-          write_file("app/src/main/res/drawable/ic_shortcut_folder.xml", """
+          cat << 'EOF' > app/src/main/res/drawable/ic_shortcut_folder.xml
           <vector xmlns:android="http://schemas.android.com/apk/res/android"
               android:width="48dp"
               android:height="48dp"
@@ -197,9 +192,9 @@ jobs:
               <path android:fillColor="#38BDF8" android:pathData="M5,17.5C5,16.67 5.67,16 6.5,16H41.5C42.33,16 43,16.67 43,17.5V36C43,38.21 41.21,40 39,40H9C6.79,40 5,38.21 5,36V17.5Z"/>
               <path android:fillColor="#E0F2FE" android:pathData="M14,22.5H21.5V30H14V22.5ZM26.5,22.5H34V30H26.5V22.5Z"/>
           </vector>
-          """)
+          EOF
 
-          write_file("app/src/main/res/drawable/ic_shortcut_badge.xml", """
+          cat << 'EOF' > app/src/main/res/drawable/ic_shortcut_badge.xml
           <vector xmlns:android="http://schemas.android.com/apk/res/android"
               android:width="14dp"
               android:height="14dp"
@@ -208,9 +203,9 @@ jobs:
               <path android:fillColor="#F8FAFC" android:pathData="M3,0H13C14.66,0 16,1.34 16,3V13C16,14.66 14.66,16 13,16H3C1.34,16 0,14.66 0,13V3C0,1.34 1.34,0 3,0Z"/>
               <path android:fillColor="#0284C7" android:pathData="M11,4H4V11H6V7.4L11.3,12.7L12.7,11.3L7.4,6H11V4Z"/>
           </vector>
-          """)
+          EOF
 
-          write_file("app/src/main/res/drawable/ic_win11_wallpaper.xml", """
+          cat << 'EOF' > app/src/main/res/drawable/ic_win11_wallpaper.xml
           <vector xmlns:android="http://schemas.android.com/apk/res/android"
               android:width="400dp"
               android:height="240dp"
@@ -223,9 +218,9 @@ jobs:
               <path android:fillColor="#38BDF8" android:pathData="M152,155C162,114 206,96 246,110C272,120 276,150 250,170C224,188 176,184 152,155Z"/>
               <path android:fillColor="#081024" android:pathData="M105,195C165,162 258,168 330,215V240H90Z"/>
           </vector>
-          """)
+          EOF
 
-          write_file("app/src/main/AndroidManifest.xml", """
+          cat << 'EOF' > app/src/main/AndroidManifest.xml
           <?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="http://schemas.android.com/apk/res/android"
               xmlns:tools="http://schemas.android.com/tools">
@@ -287,9 +282,12 @@ jobs:
                   </provider>
               </application>
           </manifest>
-          """)
+          EOF
 
-          write_file("app/src/main/java/com/example/windesktop/MainActivity.kt", r'''
+          sed -i 's/^[ \t]*//' app/src/main/res/xml/file_paths.xml
+          sed -i 's/^[ \t]*//' app/src/main/AndroidManifest.xml
+
+          cat << 'EOF' > app/src/main/java/com/example/windesktop/MainActivity.kt
           package com.example.windesktop
 
           import android.Manifest
@@ -561,7 +559,7 @@ jobs:
               override fun onCreate(savedInstanceState: Bundle?) {
                   super.onCreate(savedInstanceState)
                   try {
-                      prefs = getSharedPreferences("windesktop_v61_prefs", Context.MODE_PRIVATE)
+                      prefs = getSharedPreferences("windesktop_v62_prefs", Context.MODE_PRIVATE)
                       window.decorView.layoutDirection = dir()
                       loadInstalledApps()
                       initDefaultDesktopStateIfNeeded()
@@ -1284,7 +1282,7 @@ jobs:
               }
 
               private fun initDefaultDesktopStateIfNeeded() {
-                  if (prefs.getBoolean("v61_initialized", false)) return
+                  if (prefs.getBoolean("v62_initialized", false)) return
                   val initialApps = allApps.take(5).map { it.packageName }.toSet()
                   prefs.edit()
                       .putStringSet("desktop_apps", initialApps)
@@ -1296,7 +1294,7 @@ jobs:
                       .putBoolean("launch_mode_freeform", true)
                       .putInt("widget_size_level", 0)
                       .putInt("icon_size_dp", 36)
-                      .putBoolean("v61_initialized", true)
+                      .putBoolean("v62_initialized", true)
                       .apply()
               }
 
@@ -3081,28 +3079,23 @@ jobs:
               }
 
               private fun writeMinimalValidDocx(targetFile: File) {
-                  val contentTypesXml = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-          <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
-            <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
-            <Default Extension="xml" ContentType="application/xml"/>
-            <Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>
-          </Types>"""
+                  val contentTypesXml = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>" +
+                      "<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\">" +
+                      "<Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/>" +
+                      "<Default Extension=\"xml\" ContentType=\"application/xml\"/>" +
+                      "<Override PartName=\"/word/document.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml\"/>" +
+                      "</Types>"
 
-                  val relsXml = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-          <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
-            <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>
-          </Relationships>"""
+                  val relsXml = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>" +
+                      "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">" +
+                      "<Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument\" Target=\"word/document.xml\"/>" +
+                      "</Relationships>"
 
                   val bidiTag = if (isEnglish()) "" else "<w:bidi/>"
-                  val documentXml = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-          <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
-            <w:body>
-              <w:p>
-                <w:pPr>$bidiTag</w:pPr>
-                <w:r><w:t></w:t></w:r>
-              </w:p>
-            </w:body>
-          </w:document>"""
+                  val documentXml = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>" +
+                      "<w:document xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\">" +
+                      "<w:body><w:p><w:pPr>$bidiTag</w:pPr><w:r><w:t></w:t></w:r></w:p></w:body>" +
+                      "</w:document>"
 
                   ZipOutputStream(FileOutputStream(targetFile)).use { zos ->
                       zos.putNextEntry(ZipEntry("[Content_Types].xml"))
@@ -4508,8 +4501,7 @@ jobs:
                   }
               }
           }
-          ''')
-          PYEOF
+          EOF
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
