@@ -64,8 +64,8 @@ jobs:
                   applicationId = "com.example.windesktop"
                   minSdk = 26
                   targetSdk = 34
-                  versionCode = 20
-                  versionName = "6.2"
+                  versionCode = 21
+                  versionName = "6.3"
               }
 
               buildTypes {
@@ -99,6 +99,7 @@ jobs:
           EOF
 
           cat << 'EOF' > app/src/main/res/drawable/ic_win11_logo.xml
+          <?xml version="1.0" encoding="utf-8"?>
           <vector xmlns:android="http://schemas.android.com/apk/res/android"
               android:width="24dp"
               android:height="24dp"
@@ -112,6 +113,7 @@ jobs:
           EOF
 
           cat << 'EOF' > app/src/main/res/drawable/ic_this_pc.xml
+          <?xml version="1.0" encoding="utf-8"?>
           <vector xmlns:android="http://schemas.android.com/apk/res/android"
               android:width="48dp"
               android:height="48dp"
@@ -129,6 +131,7 @@ jobs:
           EOF
 
           cat << 'EOF' > app/src/main/res/drawable/ic_ui_explorer.xml
+          <?xml version="1.0" encoding="utf-8"?>
           <vector xmlns:android="http://schemas.android.com/apk/res/android"
               android:width="48dp"
               android:height="48dp"
@@ -144,6 +147,7 @@ jobs:
           EOF
 
           cat << 'EOF' > app/src/main/res/drawable/ic_ui_notepad.xml
+          <?xml version="1.0" encoding="utf-8"?>
           <vector xmlns:android="http://schemas.android.com/apk/res/android"
               android:width="48dp"
               android:height="48dp"
@@ -158,6 +162,7 @@ jobs:
           EOF
 
           cat << 'EOF' > app/src/main/res/drawable/ic_ui_browser.xml
+          <?xml version="1.0" encoding="utf-8"?>
           <vector xmlns:android="http://schemas.android.com/apk/res/android"
               android:width="48dp"
               android:height="48dp"
@@ -171,6 +176,7 @@ jobs:
           EOF
 
           cat << 'EOF' > app/src/main/res/drawable/ic_ui_settings.xml
+          <?xml version="1.0" encoding="utf-8"?>
           <vector xmlns:android="http://schemas.android.com/apk/res/android"
               android:width="48dp"
               android:height="48dp"
@@ -183,6 +189,7 @@ jobs:
           EOF
 
           cat << 'EOF' > app/src/main/res/drawable/ic_shortcut_folder.xml
+          <?xml version="1.0" encoding="utf-8"?>
           <vector xmlns:android="http://schemas.android.com/apk/res/android"
               android:width="48dp"
               android:height="48dp"
@@ -195,6 +202,7 @@ jobs:
           EOF
 
           cat << 'EOF' > app/src/main/res/drawable/ic_shortcut_badge.xml
+          <?xml version="1.0" encoding="utf-8"?>
           <vector xmlns:android="http://schemas.android.com/apk/res/android"
               android:width="14dp"
               android:height="14dp"
@@ -206,6 +214,7 @@ jobs:
           EOF
 
           cat << 'EOF' > app/src/main/res/drawable/ic_win11_wallpaper.xml
+          <?xml version="1.0" encoding="utf-8"?>
           <vector xmlns:android="http://schemas.android.com/apk/res/android"
               android:width="400dp"
               android:height="240dp"
@@ -284,7 +293,7 @@ jobs:
           </manifest>
           EOF
 
-          sed -i 's/^[ \t]*//' app/src/main/res/xml/file_paths.xml
+          find app/src/main/res -type f -name "*.xml" -exec sed -i 's/^[ \t]*//' {} +
           sed -i 's/^[ \t]*//' app/src/main/AndroidManifest.xml
 
           cat << 'EOF' > app/src/main/java/com/example/windesktop/MainActivity.kt
@@ -559,7 +568,7 @@ jobs:
               override fun onCreate(savedInstanceState: Bundle?) {
                   super.onCreate(savedInstanceState)
                   try {
-                      prefs = getSharedPreferences("windesktop_v62_prefs", Context.MODE_PRIVATE)
+                      prefs = getSharedPreferences("windesktop_v63_prefs", Context.MODE_PRIVATE)
                       window.decorView.layoutDirection = dir()
                       loadInstalledApps()
                       initDefaultDesktopStateIfNeeded()
@@ -1151,12 +1160,12 @@ jobs:
                   val next = (getWidgetSizeLevel() + 1) % 3
                   prefs.edit().putInt("widget_size_level", next).apply()
                   renderDesktopWidgets()
-                  val label = when (next) {
+                  val sizeText = when (next) {
                       0 -> tr("קומפקטי", "Compact")
                       1 -> tr("בינוני", "Medium")
                       else -> tr("גדול", "Large")
                   }
-                  Toast.makeText(this, tr("גודל ווידג'טים: $label", "Widget size: $label"), Toast.LENGTH_SHORT).show()
+                  Toast.makeText(this, tr("גודל ווידג'טים: $sizeText", "Widget size: $sizeText"), Toast.LENGTH_SHORT).show()
               }
 
               private fun getWidgetHeightDp(): Int {
@@ -1282,7 +1291,7 @@ jobs:
               }
 
               private fun initDefaultDesktopStateIfNeeded() {
-                  if (prefs.getBoolean("v62_initialized", false)) return
+                  if (prefs.getBoolean("v63_initialized", false)) return
                   val initialApps = allApps.take(5).map { it.packageName }.toSet()
                   prefs.edit()
                       .putStringSet("desktop_apps", initialApps)
@@ -1294,7 +1303,7 @@ jobs:
                       .putBoolean("launch_mode_freeform", true)
                       .putInt("widget_size_level", 0)
                       .putInt("icon_size_dp", 36)
-                      .putBoolean("v62_initialized", true)
+                      .putBoolean("v63_initialized", true)
                       .apply()
               }
 
