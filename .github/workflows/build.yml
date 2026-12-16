@@ -59,8 +59,8 @@ jobs:
                   applicationId = "com.example.windesktop"
                   minSdk = 26
                   targetSdk = 34
-                  versionCode = 28
-                  versionName = "7.0"
+                  versionCode = 29
+                  versionName = "7.1"
               }
               compileOptions {
                   sourceCompatibility = JavaVersion.VERSION_17
@@ -342,7 +342,7 @@ jobs:
 
               override fun onCreate(savedInstanceState: Bundle?) {
                   super.onCreate(savedInstanceState)
-                  prefs = getSharedPreferences("windesktop_v70_prefs", Context.MODE_PRIVATE)
+                  prefs = getSharedPreferences("windesktop_v71_prefs", Context.MODE_PRIVATE)
                   window.decorView.layoutDirection = dir()
                   loadInstalledApps()
                   initDefaultDesktopStateIfNeeded()
@@ -386,7 +386,7 @@ jobs:
                   val box = LinearLayout(this).apply { layoutDirection = layoutDir; orientation = LinearLayout.VERTICAL; setPadding(dp(18), dp(14), dp(18), dp(10)) }
 
                   box.addView(TextView(this).apply {
-                      text = tr("כדי שחלונות צפים של אנדרואיד ייפתחו במקביל עם מסגרת גרירה:", "To enable simultaneous native floating windows:")
+                      text = tr("כדי שחלונות קופצים של אנדרואיד ייפתחו במקביל עם מסגרת גרירה:", "To enable simultaneous native pop-up floating windows:")
                       textSize = 13f; gravity = startGravity(); setPadding(0, 0, 0, dp(12))
                   })
 
@@ -453,22 +453,21 @@ jobs:
                   val dm = resources.displayMetrics
                   val screenW = dm.widthPixels
                   val screenH = dm.heightPixels
-                  // Compact cascade sizes so multiple windows stay visible side-by-side / staggered
-                  val winW = (screenW * 0.56f).toInt().coerceAtLeast(dp(165))
-                  val winH = (screenH * 0.56f).toInt().coerceAtLeast(dp(165))
+                  val winW = (screenW * 0.62f).toInt().coerceAtLeast(dp(175))
+                  val winH = (screenH * 0.58f).toInt().coerceAtLeast(dp(175))
                   val slot = freeformLaunchOffset % 4
                   freeformLaunchOffset++
                   val left = when (slot) {
                       0 -> dp(8)
                       1 -> (screenW - winW - dp(8)).coerceAtLeast(dp(8))
                       2 -> ((screenW - winW) / 2).coerceAtLeast(dp(8))
-                      else -> dp(18)
+                      else -> dp(20)
                   }
                   val top = when (slot) {
-                      0 -> dp(24)
-                      1 -> dp(32)
-                      2 -> (screenH - winH - dp(54)).coerceAtLeast(dp(24))
-                      else -> dp(44)
+                      0 -> dp(22)
+                      1 -> dp(36)
+                      2 -> (screenH - winH - dp(52)).coerceAtLeast(dp(22))
+                      else -> dp(48)
                   }
                   return Rect(left, top, left + winW, top + winH)
               }
@@ -479,23 +478,20 @@ jobs:
                       val options = ActivityOptions.makeBasic()
                       options.setLaunchBounds(bounds)
                       try {
+                          // WINDOWING_MODE_FREEFORM = 5 (Pop-up floating window, never split-screen)
                           ActivityOptions::class.java.getMethod("setLaunchWindowingMode", Int::class.javaPrimitiveType).invoke(options, 5)
                       } catch (_: Throwable) {}
                       options.toBundle()
                   } catch (_: Throwable) { null }
               }
 
-              private fun startFloatingIntent(intent: Intent, forceNewMultiTask: Boolean = true) {
+              private fun startFloatingIntent(intent: Intent, newTaskInstance: Boolean = true) {
+                  // Never add FLAG_ACTIVITY_LAUNCH_ADJACENT or NEW_DOCUMENT (which force split-screen instead of freeform pop-up)
                   if (isFreeformModeEnabled()) {
-                      if (forceNewMultiTask) {
-                          intent.addFlags(
-                              Intent.FLAG_ACTIVITY_NEW_TASK or
-                              Intent.FLAG_ACTIVITY_MULTIPLE_TASK or
-                              Intent.FLAG_ACTIVITY_NEW_DOCUMENT or
-                              Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT
-                          )
+                      intent.flags = if (newTaskInstance) {
+                          Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_MULTIPLE_TASK
                       } else {
-                          intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
+                          Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
                       }
                       val bounds = computeNextFreeformBounds()
                       val bundle = buildFreeformActivityOptions(bounds)
@@ -506,7 +502,7 @@ jobs:
                           } catch (_: Throwable) {}
                       }
                   }
-                  intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                  intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK
                   startActivity(intent)
               }
 
@@ -673,14 +669,14 @@ jobs:
               } catch (_: Throwable) { "" }
 
               private fun initDefaultDesktopStateIfNeeded() {
-                  if (prefs.getBoolean("v70_initialized", false)) return
+                  if (prefs.getBoolean("v71_initialized", false)) return
                   prefs.edit()
                       .putStringSet("desktop_apps", allApps.take(5).map { it.packageName }.toSet())
                       .putString("active_widgets_json", """["clock","calendar"]""")
                       .putString("ui_lang", "en")
                       .putBoolean("quick_return_pill", false)
                       .putBoolean("launch_mode_freeform", true)
-                      .putBoolean("v70_initialized", true).apply()
+                      .putBoolean("v71_initialized", true).apply()
               }
 
               private fun getActiveWidgets(): MutableList<String> {
@@ -1101,7 +1097,7 @@ jobs:
                               zos.putNextEntry(ZipEntry("[Content_Types].xml")); zos.write("<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\"/>".toByteArray()); zos.closeEntry()
                           }
                           val uri = FileProvider.getUriForFile(this, "${packageName}.fileprovider", outFile)
-                          startFloatingIntent(Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.openxmlformats-officedocument.wordprocessingml.document").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), forceNewMultiTask = true)
+                          startFloatingIntent(Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.openxmlformats-officedocument.wordprocessingml.document").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), newTaskInstance = true)
                       } catch (_: Throwable) {}
                   }.show()
               }
@@ -1268,7 +1264,7 @@ jobs:
               private fun launchApp(app: AppEntry) {
                   try {
                       val intent = packageManager.getLaunchIntentForPackage(app.packageName) ?: return
-                      startFloatingIntent(intent, forceNewMultiTask = true)
+                      startFloatingIntent(intent, newTaskInstance = true)
                       showQuickReturnPill(app.packageName)
                       registerTask(TaskWindowItem(app.packageName, app.label, app.icon, false, {
                           val current = openTasks[app.packageName]
@@ -1277,7 +1273,7 @@ jobs:
                           } else {
                               updateTaskMinimized(app.packageName, false)
                               packageManager.getLaunchIntentForPackage(app.packageName)?.let {
-                                  startFloatingIntent(it, forceNewMultiTask = false)
+                                  startFloatingIntent(it, newTaskInstance = false)
                                   showQuickReturnPill(app.packageName)
                               }
                           }
